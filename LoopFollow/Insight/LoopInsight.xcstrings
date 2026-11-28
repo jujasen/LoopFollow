@@ -1,6 +1,732 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Found by Loop in the patterns above, not by the AI. Turned on in Loop's insight tab.": {
+      "comment": "Insight: where settings suggestions come from and where they are turned on",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funnet av Loop i mønstrene over, ikke av AI-en. Slås på i Loops innsiktsfane."
+          }
+        }
+      }
+    },
+    "%1$d · right %2$d · wrong %3$d": {
+      "comment": "Insight accuracy: assessments of a kind, right and wrong (1: count)(2: right)(3: wrong)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d · riktig %2$d · feil %3$d"
+          }
+        }
+      }
+    },
+    "Your rating": {
+      "comment": "Insight accuracy: the family's thumbs up and down",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deres vurdering"
+          }
+        }
+      }
+    },
+    "How It Has Gone · 14 Days": {
+      "comment": "Insight: header of how the assessments of now have gone",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvordan det har truffet · 14 dager"
+          }
+        }
+      }
+    },
+    "Each assessment is checked three hours later against what happened. Your comments go to the AI next time.": {
+      "comment": "Insight accuracy: how assessments are checked",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hver vurdering sjekkes tre timer etterpå mot det som skjedde. Kommentarene deres går til AI-en neste gang."
+          }
+        }
+      }
+    },
+    "Loop works this out after each loop and shares it when it changes.": {
+      "comment": "Insight now: no recent assessment from Loop",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop regner ut dette etter hver runde og deler det når det endrer seg."
+          }
+        }
+      }
+    },
+    "Times like now in the last four weeks: glucose within 1.5, the same direction, about as much insulin on board, the same time of day ±3 h, no meal right after. Loop's recommendation is what to go by.": {
+      "comment": "Insight now: what the comparison is built on",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganger som ligner de siste fire ukene: BS innen 1,5, samme retning, omtrent like mye insulin om bord, samme tid på døgnet ±3 t, og ikke mat rett etter. Det er Loops anbefaling som gjelder."
+          }
+        }
+      }
+    },
+    "Most Important": {
+      "comment": "Insight: header of the AI's points",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viktigst"
+          }
+        }
+      }
+    },
+    "Written by AI in Loop %@.": {
+      "comment": "Insight: when the AI's points were written (1: day and time)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrevet av AI i Loop %@."
+          }
+        }
+      }
+    },
+    "Today · Kindergarten Day": {
+      "comment": "Insight: header of today on a kindergarten day",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dag · barnehagedag"
+          }
+        }
+      }
+    },
+    "Today · Home Day": {
+      "comment": "Insight: header of today on a home day",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I dag · hjemmedag"
+          }
+        }
+      }
+    },
+    "Kindergarten Days · %d": {
+      "comment": "Insight: header of the meal patterns on kindergarten days (1: days)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barnehagedager · %d"
+          }
+        }
+      }
+    },
+    "Each meal is followed until the next one starts. The dots are the last days, oldest first: glucose then, green under 10, orange over 10, red over 13.": {
+      "comment": "Insight: how the meal patterns are read",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvert måltid følges til neste måltid starter. Prikkene er de siste dagene, eldste først: BS da, grønn under 10, oransje over 10, rød over 13."
+          }
+        }
+      }
+    },
+    "Nights without food": {
+      "comment": "Insight: nights without carbs",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Netter uten mat"
+          }
+        }
+      }
+    },
+    "rose %1$d · fell %2$d · low %3$d of %4$d": {
+      "comment": "Insight: nights that rose, fell and went low (1: rose)(2: fell)(3: low)(4: nights)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "steg %1$d · falt %2$d · lavt %3$d av %4$d"
+          }
+        }
+      }
+    },
+    "Home Days · %d": {
+      "comment": "Insight: header of the meal patterns on home days (1: days)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hjemmedager · %d"
+          }
+        }
+      }
+    },
+    "Bolus as the food was entered": {
+      "comment": "Insight: share of carb entries with a bolus at the entry",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bolus idet maten ble lagt inn"
+          }
+        }
+      }
+    },
+    "Days and Weeks": {
+      "comment": "Insight: header of time in range day by day and week by week",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dager og uker"
+          }
+        }
+      }
+    },
+    "That's Right": {
+      "comment": "Insight: accept a fact the AI has learned",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det stemmer"
+          }
+        }
+      }
+    },
+    "Not Right": {
+      "comment": "Insight: dismiss a fact the AI has learned",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stemmer ikke"
+          }
+        }
+      }
+    },
+    "Something it should know": {
+      "comment": "Insight profile: placeholder for a new fact",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noe den bør vite"
+          }
+        }
+      }
+    },
+    "Kindergarten": {
+      "comment": "Insight profile: header of kindergarten days and meals",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barnehage"
+          }
+        }
+      }
+    },
+    "About Him": {
+      "comment": "Insight: header of what the family has told the insight",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om ham"
+          }
+        }
+      }
+    },
+    "The AI takes these as given. ✨ are things it noticed that you said were right. Kindergarten days and times are changed in Loop.": {
+      "comment": "Insight profile in LoopFollow: what the facts are and where to change kindergarten days",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI-en tar dette som gitt. ✨ er ting den la merke til og dere sa stemte. Barnehagedager og tider endres i Loop."
+          }
+        }
+      }
+    },
+    "Sent to Loop. It shows here after Loop's next run.": {
+      "comment": "Insight: feedback sent, waiting for Loop",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt til Loop. Det vises her etter Loops neste runde."
+          }
+        }
+      }
+    },
+    "Sent to Loop": {
+      "comment": "Insight: feedback sent to Loop",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt til Loop"
+          }
+        }
+      }
+    },
+    "You found this helpful": {
+      "comment": "Insight feedback given: helpful",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dere syntes dette var nyttig"
+          }
+        }
+      }
+    },
+    "You found this wrong": {
+      "comment": "Insight feedback given: not helpful",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dere syntes dette var feil"
+          }
+        }
+      }
+    },
+    "Helpful": {
+      "comment": "Insight feedback button",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyttig"
+          }
+        }
+      }
+    },
+    "Wrong": {
+      "comment": "Insight feedback button: the assessment or text was wrong",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feil"
+          }
+        }
+      }
+    },
+    "Couldn't send it to Loop: Nightscout didn't take it. Try again.": {
+      "comment": "Insight: sending feedback to Nightscout failed",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke sende det til Loop: Nightscout tok ikke imot. Prøv igjen."
+          }
+        }
+      }
+    },
+    "LoopFollow can only read Nightscout, so it can't send this to Loop. Give LoopFollow a token with the careportal role (Settings → Nightscout).": {
+      "comment": "Insight: feedback could not be sent, the Nightscout token can't write",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LoopFollow kan bare lese Nightscout, så det kan ikke sendes til Loop. Gi LoopFollow en token med rollen careportal (Innstillinger → Nightscout)."
+          }
+        }
+      }
+    },
+    "Without more insulin": {
+      "comment": "Insight now: column for similar times without a correction",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uten mer insulin"
+          }
+        }
+      }
+    },
+    "With a correction": {
+      "comment": "Insight now: column for similar times with a correction",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med korreksjon"
+          }
+        }
+      }
+    },
+    "%1$@ after 2 h": {
+      "comment": "Insight now: median glucose two hours on (1: glucose)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ etter 2 t"
+          }
+        }
+      }
+    },
+    "over 10: %1$d of %2$d": {
+      "comment": "Insight now: times over 10 two hours on (1: times)(2: of)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over 10: %1$d av %2$d"
+          }
+        }
+      }
+    },
+    "under 4: %1$d of %2$d": {
+      "comment": "Insight now: times under 4 within three hours (1: times)(2: of)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "under 4: %1$d av %2$d"
+          }
+        }
+      }
+    },
+    "median %@ U given": {
+      "comment": "Insight now: median correction given (1: units)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "median %@ E gitt"
+          }
+        }
+      }
+    },
+    "Too few times": {
+      "comment": "Insight now: fewer than two similar times in this column",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For få ganger"
+          }
+        }
+      }
+    },
+    "at next meal": {
+      "comment": "Insight: glucose when the next meal started",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ved neste måltid"
+          }
+        }
+      }
+    },
+    "after 3 h": {
+      "comment": "Insight: glucose three hours after a meal",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "etter 3 t"
+          }
+        }
+      }
+    },
+    "at the next meal": {
+      "comment": "Insight: a meal pattern, glucose when the next meal starts",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ved neste måltid"
+          }
+        }
+      }
+    },
+    "Over 10 %1$@ %2$d of %3$d days": {
+      "comment": "Insight: a meal pattern (1: at the next meal or after 3 h)(2: days)(3: of days)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over 10 %1$@ %2$d av %3$d dager"
+          }
+        }
+      }
+    },
+    "low %d": {
+      "comment": "Insight: days a meal was followed by a low (1: days)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lavt %d"
+          }
+        }
+      }
+    },
+    "given %1$@ g/U, set %2$@": {
+      "comment": "Insight: carbs per unit actually given for a meal, and the carb ratio in Loop (1: given)(2: setting)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gitt %1$@ g/E, innstilt %2$@"
+          }
+        }
+      }
+    },
+    "given %@ g/U": {
+      "comment": "Insight: carbs per unit actually given for a meal (1: g/U)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gitt %@ g/E"
+          }
+        }
+      }
+    },
+    "For example: he was at a birthday party": {
+      "comment": "Insight feedback: placeholder for why it was wrong",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For eksempel: han var i bursdag"
+          }
+        }
+      }
+    },
+    "What Was Wrong?": {
+      "comment": "Insight feedback: header of the comment",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hva var feil?"
+          }
+        }
+      }
+    },
+    "Optional. Loop keeps it with the assessment and gives it to the AI next time.": {
+      "comment": "Insight feedback in LoopFollow: what happens to the comment",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valgfritt. Loop lagrer det med vurderingen og gir det til AI-en neste gang."
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "comment": "Insight feedback: cancel",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt"
+          }
+        }
+      }
+    },
+    "Send": {
+      "comment": "Insight feedback: send the comment to Loop",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        }
+      }
+    },
+    "No insulin now": {
+      "comment": "Insight now: glucose is low or heading low",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke insulin nå"
+          }
+        }
+      }
+    },
+    "In range, nothing to do": {
+      "comment": "Insight now: glucose is in range",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I målområdet, ingenting å gjøre"
+          }
+        }
+      }
+    },
+    "A correction has helped before": {
+      "comment": "Insight now: like this before, glucose mostly stayed high without more insulin",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korreksjon har hjulpet før"
+          }
+        }
+      }
+    },
+    "Usually comes down by itself": {
+      "comment": "Insight now: like this before, glucose mostly came down without more insulin",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommer vanligvis ned av seg selv"
+          }
+        }
+      }
+    },
+    "Has gone both ways before": {
+      "comment": "Insight now: like this before, glucose sometimes stayed high and sometimes came down",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Har gått begge veier før"
+          }
+        }
+      }
+    },
+    "Few times like this before": {
+      "comment": "Insight now: too few similar moments to go by",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Få ganger som dette før"
+          }
+        }
+      }
+    },
+    "No insulin (low)": {
+      "comment": "Insight accuracy: kind of assessment",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke insulin (lavt)"
+          }
+        }
+      }
+    },
+    "Correction helps": {
+      "comment": "Insight accuracy: kind of assessment",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korreksjon hjelper"
+          }
+        }
+      }
+    },
+    "Comes down by itself": {
+      "comment": "Insight accuracy: kind of assessment",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommer ned av seg selv"
+          }
+        }
+      }
+    },
+    "Both ways": {
+      "comment": "Insight accuracy: kind of assessment",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begge veier"
+          }
+        }
+      }
+    },
+    "%1$@ %2$@ · %3$@ U on board · %4$@ g carbs on board": {
+      "comment": "Insight now: the situation (1: glucose)(2: arrow)(3: insulin on board)(4: carbs on board)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ · %3$@ E om bord · %4$@ g karbo om bord"
+          }
+        }
+      }
+    },
+    "Glucose is under 5, falling, or Loop forecasts under 4. The low watch follows it.": {
+      "comment": "Insight now: why no insulin",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BS er under 5, faller, eller Loop spår under 4. Lavvakten følger med."
+          }
+        }
+      }
+    },
+    "Only %d times like this in the last four weeks. Go by Loop's recommendation and the high watch.": {
+      "comment": "Insight now: too few similar moments (1: count)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bare %d ganger som dette de siste fire ukene. Gå etter Loops anbefaling og høyvakten."
+          }
+        }
+      }
+    },
+    "Loop recommends %@ U now.": {
+      "comment": "Insight now: Loop's recommended bolus (1: units)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop anbefaler %@ E nå."
+          }
+        }
+      }
+    },
+    "Loop recommends no bolus now.": {
+      "comment": "Insight now: Loop recommends nothing",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop anbefaler ingen bolus nå."
+          }
+        }
+      }
+    },
     "Loop has not answered. Is it running, and is it a Loop that knows how?": {
       "comment": "Insight tab: a fresh look was asked of Loop, but no newer insight came",
       "localizations": {

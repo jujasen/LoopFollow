@@ -22,6 +22,11 @@ struct LoopInsightView: View {
     }
 
     @State private var showsDetails = false
+    /// What has been sent to Loop and not yet come back in its insight, by a key per item.
+    @State private var sent: Set<String> = []
+    @State private var sendProblem: String?
+    @State private var complaint: LoopInsightComplaint?
+    @State private var newNote = ""
 
     /// Today's text and numbers, only while they are from today.
     private var todayText: LoopInsightText? {
@@ -34,17 +39,27 @@ struct LoopInsightView: View {
 
     private var content: some View {
         List {
-            nowSection
-            todaySection
-            weekSection
-            // Loop says which have been carried out since; a setting changed to something else is not suggested.
-            if let suggestions = status?.longTermText?.suggestions?.filter({ !$0.isStale }), !suggestions.isEmpty {
-                suggestionsSection(suggestions)
-            }
-            if hasDetails {
-                detailsSection
+            if let status, let analysis = status.analysis {
+                // A Loop from 28 November 2026 on: the rebuilt insight.
+                v2Sections(status, analysis)
+            } else {
+                nowSection
+                todaySection
+                weekSection
+                // Loop says which have been carried out since; a setting changed to something else is not suggested.
+                if let suggestions = status?.longTermText?.suggestions?.filter({ !$0.isStale }), !suggestions.isEmpty {
+                    suggestionsSection(suggestions)
+                }
+                if hasDetails {
+                    detailsSection
+                }
             }
             updateSection
+        }
+        .sheet(item: $complaint) { complaint in
+            LoopInsightComplaintSheet { comment in
+                send(complaint.key, action: complaint.action, helpful: false, comment: comment, target: complaint.target)
+            }
         }
         .listStyle(.insetGrouped)
         .navigationTitle(String(localized: "Insight", table: "LoopInsight", comment: "Title of the insight tab"))
@@ -585,5 +600,518 @@ private struct RecentDaysRow: View {
         if day.timeInRangePercent >= 70 { return .green.opacity(0.7) }
         if day.timeInRangePercent >= 50 { return .orange.opacity(0.7) }
         return .red.opacity(0.7)
+    }
+}
+
+// MARK: - The rebuilt insight (Loop from 28 November 2026)
+
+struct LoopInsightComplaint: Identifiable {
+    var key: String
+    var action: String
+    var target: String?
+    var id: String { key }
+}
+
+extension LoopInsightView {
+    @ViewBuilder
+    func v2Sections(_ status: LoopInsightStatus, _ analysis: LoopInsightAnalysis) -> some View {
+        v2NowSection(status)
+        if let ai = status.ai {
+            v2TextSection(ai)
+        }
+        v2TodaySection(status, analysis)
+        v2PatternSections(status, analysis)
+        let suggestions = analysis.recommendations.filter { !$0.isStale }
+        if !suggestions.isEmpty {
+            Section {
+                ForEach(suggestions, id: \.self) { SuggestionRow(suggestion: $0) }
+            } header: {
+                Text(String(localized: "Suggested Settings", table: "LoopInsight", comment: "Header of the suggested therapy settings changes in the insight tab"))
+            } footer: {
+                Text(String(localized: "Found by Loop in the patterns above, not by the AI. Turned on in Loop's insight tab.", table: "LoopInsight", comment: "Insight: where settings suggestions come from and where they are turned on"))
+            }
+        }
+        if let accuracy = status.accuracy, !accuracy.lines.isEmpty || accuracy.helpful + accuracy.notHelpful > 0 {
+            Section {
+                ForEach(accuracy.lines, id: \.kind) { line in
+                    LabeledValue(
+                        label: LoopInsightNowText.kindName(line.kind),
+                        value: String(format: String(localized: "%1$d · right %2$d · wrong %3$d", table: "LoopInsight", comment: "Insight accuracy: assessments of a kind, right and wrong (1: count)(2: right)(3: wrong)"), line.count, line.right, line.wrong)
+                    )
+                }
+                if accuracy.helpful + accuracy.notHelpful > 0 {
+                    LabeledValue(label: String(localized: "Your rating", table: "LoopInsight", comment: "Insight accuracy: the family's thumbs up and down"), value: "👍 \(accuracy.helpful) · 👎 \(accuracy.notHelpful)")
+                }
+            } header: {
+                Text(String(localized: "How It Has Gone · 14 Days", table: "LoopInsight", comment: "Insight: header of how the assessments of now have gone"))
+            } footer: {
+                Text(String(localized: "Each assessment is checked three hours later against what happened. Your comments go to the AI next time.", table: "LoopInsight", comment: "Insight accuracy: how assessments are checked"))
+            }
+        }
+        if let profile = status.profile {
+            v2AboutSection(profile)
+        }
+    }
+
+    // MARK: Now
+
+    @ViewBuilder
+    private func v2NowSection(_ status: LoopInsightStatus) -> some View {
+        let assessment = status.assessment.flatMap { Date().timeIntervalSince($0.date) < 45 * 60 ? $0 : nil }
+        Section {
+            if let assessment {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label {
+                        Text(LoopInsightNowText.title(assessment.kind)).font(.headline)
+                    } icon: {
+                        Image(systemName: Self.symbol(assessment.kind)).foregroundColor(Self.color(assessment.kind))
+                    }
+                    Text(LoopInsightNowText.situation(assessment) + " · " + assessment.date.formatted(date: .omitted, time: .shortened))
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundColor(.secondary)
+                    if assessment.without != nil || assessment.with != nil {
+                        LoopInsightOutcomeComparison(assessment: assessment)
+                    } else if let detail = LoopInsightNowText.detail(assessment) {
+                        Text(detail).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let loop = LoopInsightNowText.loop(assessment) {
+                        Text(loop).font(.subheadline.weight(.medium))
+                    }
+                    feedbackButtons(feedback: assessment.feedback, key: "now-" + assessment.id, action: "now", target: assessment.id)
+                }
+                .padding(.vertical, 4)
+            } else {
+                Text(String(localized: "Loop works this out after each loop and shares it when it changes.", table: "LoopInsight", comment: "Insight now: no recent assessment from Loop"))
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
+        } header: {
+            Text(String(localized: "Now", table: "LoopInsight", comment: "Header of the situation now in the insight tab"))
+        } footer: {
+            if assessment?.without != nil {
+                Text(String(localized: "Times like now in the last four weeks: glucose within 1.5, the same direction, about as much insulin on board, the same time of day ±3 h, no meal right after. Loop's recommendation is what to go by.", table: "LoopInsight", comment: "Insight now: what the comparison is built on"))
+            }
+        }
+    }
+
+    static func symbol(_ kind: String) -> String {
+        switch kind {
+        case "low": return "arrow.down.circle.fill"
+        case "inRange": return "checkmark.circle.fill"
+        case "correctionHelps": return "arrow.up.circle.fill"
+        case "comesDown": return "arrow.down.right.circle.fill"
+        case "mixed": return "arrow.left.arrow.right.circle.fill"
+        default: return "questionmark.circle.fill"
+        }
+    }
+
+    static func color(_ kind: String) -> Color {
+        switch kind {
+        case "low": return .red
+        case "inRange", "comesDown": return .green
+        case "correctionHelps": return .orange
+        default: return .secondary
+        }
+    }
+
+    // MARK: The AI's points
+
+    private func v2TextSection(_ ai: LoopInsightAI) -> some View {
+        Section {
+            if !ai.headline.isEmpty {
+                Text(ai.headline).font(.headline).fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(ai.highlights, id: \.self) { highlight in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: highlight.tone == "good" ? "checkmark.circle.fill" : highlight.tone == "problem" ? "exclamationmark.circle.fill" : "eye.circle.fill")
+                        .foregroundColor(highlight.tone == "good" ? .green : highlight.tone == "problem" ? .red : .orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        if !highlight.title.isEmpty {
+                            Text(highlight.title).font(.subheadline.weight(.semibold))
+                        }
+                        Text(highlight.detail).font(.subheadline).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            feedbackButtons(feedback: ai.feedback, key: "text-\(ai.createdAt.timeIntervalSince1970)", action: "text", target: nil)
+        } header: {
+            Text(String(localized: "Most Important", table: "LoopInsight", comment: "Insight: header of the AI's points"))
+        } footer: {
+            Text(String(format: String(localized: "Written by AI in Loop %@.", table: "LoopInsight", comment: "Insight: when the AI's points were written (1: day and time)"), ai.createdAt.formatted(.dateTime.weekday(.abbreviated).hour().minute())))
+        }
+    }
+
+    // MARK: Today
+
+    @ViewBuilder
+    private func v2TodaySection(_ status: LoopInsightStatus, _ analysis: LoopInsightAnalysis) -> some View {
+        let today = status.today.flatMap { Calendar.current.isDateInToday($0.computedAt) ? $0 : nil }
+        let meals = analysis.todayMeals.filter { Calendar.current.isDateInToday($0.date) }
+        Section {
+            if let today, let period = today.period {
+                PeriodRow(period: period, hoursAboveTen: today.hoursAboveTen)
+            }
+            ForEach(meals, id: \.date) { LoopInsightEpisodeRow(meal: $0) }
+        } header: {
+            Text(analysis.todayKind == "kindergarten"
+                ? String(localized: "Today · Kindergarten Day", table: "LoopInsight", comment: "Insight: header of today on a kindergarten day")
+                : String(localized: "Today · Home Day", table: "LoopInsight", comment: "Insight: header of today on a home day"))
+        }
+    }
+
+    // MARK: Patterns
+
+    @ViewBuilder
+    private func v2PatternSections(_ status: LoopInsightStatus, _ analysis: LoopInsightAnalysis) -> some View {
+        let kindergarten = analysis.slots.filter { $0.isKindergarten && $0.days >= 3 }
+        let home = analysis.slots.filter { !$0.isKindergarten && $0.days >= 3 }
+        if !kindergarten.isEmpty {
+            Section {
+                ForEach(kindergarten) { LoopInsightSlotRow(slot: $0) }
+            } header: {
+                Text(String(format: String(localized: "Kindergarten Days · %d", table: "LoopInsight", comment: "Insight: header of the meal patterns on kindergarten days (1: days)"), analysis.kindergartenDays))
+            } footer: {
+                Text(String(localized: "Each meal is followed until the next one starts. The dots are the last days, oldest first: glucose then, green under 10, orange over 10, red over 13.", table: "LoopInsight", comment: "Insight: how the meal patterns are read"))
+            }
+        }
+        if !home.isEmpty {
+            Section {
+                ForEach(home) { LoopInsightSlotRow(slot: $0) }
+                if let nights = analysis.nights {
+                    LabeledValue(
+                        label: String(localized: "Nights without food", table: "LoopInsight", comment: "Insight: nights without carbs"),
+                        value: String(format: String(localized: "rose %1$d · fell %2$d · low %3$d of %4$d", table: "LoopInsight", comment: "Insight: nights that rose, fell and went low (1: rose)(2: fell)(3: low)(4: nights)"), nights.rising, nights.falling, nights.lowNights, nights.nights)
+                    )
+                }
+            } header: {
+                Text(String(format: String(localized: "Home Days · %d", table: "LoopInsight", comment: "Insight: header of the meal patterns on home days (1: days)"), analysis.homeDays))
+            }
+        }
+        Section {
+            if let days = status.longTerm?.recentDays, days.count >= 3 {
+                RecentDaysRow(days: days)
+            }
+            if let weeks = status.longTerm?.weeks, weeks.count >= 2 {
+                LabeledValue(label: String(localized: "Last 4 weeks", table: "LoopInsight", comment: "Insight: time in range week by week"), value: weeks.map { "\($0.period.timeInRangePercent)" }.joined(separator: " → ") + " %")
+            }
+            if analysis.bolusTiming.entries > 0 {
+                LabeledValue(label: String(localized: "Bolus as the food was entered", table: "LoopInsight", comment: "Insight: share of carb entries with a bolus at the entry"), value: "\(analysis.bolusTiming.withBolusAtEntry) / \(analysis.bolusTiming.entries)")
+            }
+        } header: {
+            Text(String(localized: "Days and Weeks", table: "LoopInsight", comment: "Insight: header of time in range day by day and week by week"))
+        }
+    }
+
+    // MARK: About him
+
+    private func v2AboutSection(_ profile: LoopInsightProfile) -> some View {
+        Section {
+            ForEach(profile.proposed) { note in
+                VStack(alignment: .leading, spacing: 8) {
+                    Label {
+                        Text(note.text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "sparkles").foregroundColor(.purple)
+                    }
+                    if sent.contains("learned-" + note.id) {
+                        sentLabel
+                    } else {
+                        HStack {
+                            Button {
+                                send("learned-" + note.id, action: "accept", target: note.id)
+                            } label: {
+                                Text(String(localized: "That's Right", table: "LoopInsight", comment: "Insight: accept a fact the AI has learned")).frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.green)
+                            Button {
+                                send("learned-" + note.id, action: "dismiss", target: note.id)
+                            } label: {
+                                Text(String(localized: "Not Right", table: "LoopInsight", comment: "Insight: dismiss a fact the AI has learned")).frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            ForEach(profile.notes) { note in
+                Label {
+                    Text(note.text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: note.source == "learned" ? "sparkles" : "person.fill").foregroundColor(note.source == "learned" ? .purple : .secondary)
+                }
+            }
+            HStack {
+                TextField(String(localized: "Something it should know", table: "LoopInsight", comment: "Insight profile: placeholder for a new fact"), text: $newNote, axis: .vertical)
+                Button {
+                    let text = newNote.trimmingCharacters(in: .whitespacesAndNewlines)
+                    newNote = ""
+                    send("note-" + text, action: "note", text: text)
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                }
+                .disabled(newNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            if !profile.kindergartenMeals.isEmpty {
+                LabeledValue(
+                    label: String(localized: "Kindergarten", table: "LoopInsight", comment: "Insight profile: header of kindergarten days and meals"),
+                    value: Self.weekdays(profile.kindergartenWeekdays) + " · " + profile.kindergartenMeals.sorted { $0.minuteOfDay < $1.minuteOfDay }.map { String(format: "%02d:%02d", $0.minuteOfDay / 60, $0.minuteOfDay % 60) }.joined(separator: ", ")
+                )
+            }
+        } header: {
+            Text(String(localized: "About Him", table: "LoopInsight", comment: "Insight: header of what the family has told the insight"))
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "The AI takes these as given. ✨ are things it noticed that you said were right. Kindergarten days and times are changed in Loop.", table: "LoopInsight", comment: "Insight profile in LoopFollow: what the facts are and where to change kindergarten days"))
+                if sent.contains(where: { $0.hasPrefix("note-") }) {
+                    Text(String(localized: "Sent to Loop. It shows here after Loop's next run.", table: "LoopInsight", comment: "Insight: feedback sent, waiting for Loop"))
+                }
+                if let sendProblem {
+                    Text(sendProblem).foregroundColor(.orange)
+                }
+            }
+        }
+    }
+
+    static func weekdays(_ days: [Int]) -> String {
+        let symbols = Calendar.current.veryShortWeekdaySymbols
+        return days.sorted { ($0 + 5) % 7 < ($1 + 5) % 7 }.compactMap { (1 ... 7).contains($0) ? symbols[$0 - 1] : nil }.joined(separator: " ")
+    }
+
+    // MARK: Feedback
+
+    private var sentLabel: some View {
+        Label {
+            Text(String(localized: "Sent to Loop", table: "LoopInsight", comment: "Insight: feedback sent to Loop"))
+        } icon: {
+            Image(systemName: "paperplane.fill")
+        }
+        .font(.footnote)
+        .foregroundColor(.secondary)
+    }
+
+    @ViewBuilder
+    private func feedbackButtons(feedback: LoopInsightFeedback?, key: String, action: String, target: String?) -> some View {
+        if let feedback {
+            Label {
+                Text(feedback.helpful
+                    ? String(localized: "You found this helpful", table: "LoopInsight", comment: "Insight feedback given: helpful")
+                    : String(localized: "You found this wrong", table: "LoopInsight", comment: "Insight feedback given: not helpful"))
+                    + Text(verbatim: feedback.comment.map { " «\($0)»" } ?? "")
+            } icon: {
+                Image(systemName: feedback.helpful ? "hand.thumbsup.fill" : "hand.thumbsdown.fill")
+            }
+            .font(.footnote)
+            .foregroundColor(.secondary)
+        } else if sent.contains(key) {
+            sentLabel
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 16) {
+                    Button {
+                        send(key, action: action, helpful: true, target: target)
+                    } label: {
+                        Label { Text(String(localized: "Helpful", table: "LoopInsight", comment: "Insight feedback button")) } icon: { Image(systemName: "hand.thumbsup") }
+                    }
+                    Button {
+                        complaint = LoopInsightComplaint(key: key, action: action, target: target)
+                    } label: {
+                        Label { Text(String(localized: "Wrong", table: "LoopInsight", comment: "Insight feedback button: the assessment or text was wrong")) } icon: { Image(systemName: "hand.thumbsdown") }
+                    }
+                    Spacer()
+                }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+                if let sendProblem {
+                    Text(sendProblem).font(.footnote).foregroundColor(.orange)
+                }
+            }
+        }
+    }
+
+    func send(_ key: String, action: String, helpful: Bool? = nil, comment: String? = nil, target: String? = nil, text: String? = nil) {
+        Task {
+            if await LoopInsightFeedbackSender.send(action: action, helpful: helpful, comment: comment, target: target, text: text) {
+                sent.insert(key)
+                sendProblem = nil
+            } else {
+                sendProblem = Storage.shared.nsWriteAuth.value
+                    ? String(localized: "Couldn't send it to Loop: Nightscout didn't take it. Try again.", table: "LoopInsight", comment: "Insight: sending feedback to Nightscout failed")
+                    : String(localized: "LoopFollow can only read Nightscout, so it can't send this to Loop. Give LoopFollow a token with the careportal role (Settings → Nightscout).", table: "LoopInsight", comment: "Insight: feedback could not be sent, the Nightscout token can't write")
+            }
+        }
+    }
+}
+
+/// What followed the times like now, without and with a correction, side by side.
+private struct LoopInsightOutcomeComparison: View {
+    let assessment: LoopInsightAssessment
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            column(String(localized: "Without more insulin", table: "LoopInsight", comment: "Insight now: column for similar times without a correction"), assessment.without)
+            column(String(localized: "With a correction", table: "LoopInsight", comment: "Insight now: column for similar times with a correction"), assessment.with.flatMap { $0.count >= 2 ? $0 : nil })
+        }
+    }
+
+    private func column(_ title: String, _ group: LoopInsightOutcomeGroup?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption.weight(.semibold)).foregroundColor(.secondary)
+            if let group {
+                Text(String(format: String(localized: "%1$@ after 2 h", table: "LoopInsight", comment: "Insight now: median glucose two hours on (1: glucose)"), mmol(group.median2h)))
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundColor(endColor(group.median2h))
+                Text(String(format: String(localized: "over 10: %1$d of %2$d", table: "LoopInsight", comment: "Insight now: times over 10 two hours on (1: times)(2: of)"), group.over10, group.count))
+                    .font(.caption.monospacedDigit())
+                Text(String(format: String(localized: "under 4: %1$d of %2$d", table: "LoopInsight", comment: "Insight now: times under 4 within three hours (1: times)(2: of)"), group.under4, group.count))
+                    .font(.caption.monospacedDigit())
+                    .foregroundColor(group.under4 > 0 ? .red : .primary)
+                if let units = group.medianUnits {
+                    Text(String(format: String(localized: "median %@ U given", table: "LoopInsight", comment: "Insight now: median correction given (1: units)"), LoopInsightNowText.units(units)))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            } else {
+                Text(String(localized: "Too few times", table: "LoopInsight", comment: "Insight now: fewer than two similar times in this column"))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+private func endColor(_ value: Double?) -> Color {
+    guard let value else { return Color.secondary.opacity(0.25) }
+    if value < 3.9 { return .red }
+    if value > 13 { return .red.opacity(0.75) }
+    if value > 10 { return .orange }
+    return .green
+}
+
+/// A meal today: when, what, how much, and how glucose went until the next meal.
+private struct LoopInsightEpisodeRow: View {
+    let meal: LoopInsightEpisode
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(meal.date.formatted(date: .omitted, time: .shortened)).font(.subheadline.monospacedDigit())
+                Text(meal.slotName).font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(verbatim: "\(Int(meal.carbsGrams)) g · \(LoopInsightNowText.units(meal.bolusUnits)) \(unitsSymbol)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundColor(.secondary)
+            }
+            if !meal.foods.isEmpty {
+                Text(meal.foods.joined(separator: " + ")).font(.caption).foregroundColor(.secondary).lineLimit(1)
+            }
+            curve.font(.footnote.monospacedDigit())
+        }
+        .padding(.vertical, 1)
+    }
+
+    private var curve: Text {
+        var text = Text(verbatim: meal.startMmol.map(mmol) ?? "–")
+        if let peak = meal.peakMmol {
+            text = text + Text(verbatim: "  ↑ \(mmol(peak))").foregroundColor(.secondary)
+        }
+        if meal.end <= Date() {
+            let label = meal.endIsNextMeal
+                ? String(localized: "at next meal", table: "LoopInsight", comment: "Insight: glucose when the next meal started")
+                : String(localized: "after 3 h", table: "LoopInsight", comment: "Insight: glucose three hours after a meal")
+            text = text + Text(verbatim: "  →  ") + Text(verbatim: "\(meal.endMmol.map(mmol) ?? "–") ").foregroundColor(endColor(meal.endMmol)).bold() + Text(verbatim: label).foregroundColor(.secondary)
+        } else {
+            text = text + Text(verbatim: "  · ") + Text(String(localized: "still going", table: "LoopInsight", comment: "Insight: a meal less than four hours ago")).foregroundColor(.secondary)
+        }
+        if meal.wentLow, let lowest = meal.lowestMmol {
+            text = text + Text(verbatim: "  ⚠︎ \(mmol(lowest))").foregroundColor(.red)
+        }
+        return text
+    }
+}
+
+/// A meal over the last weeks: how often it ends high or goes low, with a dot per day.
+private struct LoopInsightSlotRow: View {
+    let slot: LoopInsightSlot
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(slot.slotName).font(.subheadline.weight(.semibold))
+                Text(slot.timeLabel).font(.subheadline.monospacedDigit()).foregroundColor(.secondary)
+                Spacer()
+                HStack(spacing: 3) {
+                    ForEach(Array(slot.recentEnds.enumerated()), id: \.offset) { _, end in
+                        Circle().fill(endColor(end)).frame(width: 9, height: 9)
+                    }
+                }
+            }
+            summary
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var summary: Text {
+        let endsAt = slot.endsAtNextMeal
+            ? String(localized: "at the next meal", table: "LoopInsight", comment: "Insight: a meal pattern, glucose when the next meal starts")
+            : String(localized: "after 3 h", table: "LoopInsight", comment: "Insight: glucose three hours after a meal")
+        var text = Text(String(format: String(localized: "Over 10 %1$@ %2$d of %3$d days", table: "LoopInsight", comment: "Insight: a meal pattern (1: at the next meal or after 3 h)(2: days)(3: of days)"), endsAt, slot.endHighDays, slot.days))
+            .foregroundColor(slot.endHighDays * 2 >= slot.days && slot.days >= 5 ? .orange : .primary)
+        if let end = slot.medianEndMmol {
+            text = text + Text(verbatim: " (\(mmol(end)))").foregroundColor(.secondary)
+        }
+        text = text + Text(verbatim: " · ") + Text(String(format: String(localized: "low %d", table: "LoopInsight", comment: "Insight: days a meal was followed by a low (1: days)"), slot.lowDays))
+            .foregroundColor(slot.lowDays > 0 ? .red : .secondary)
+        if let given = slot.medianGramsPerUnit, given <= 40 {
+            let ratio = { (value: Double) in value.formatted(.number.precision(.fractionLength(0 ... 1))) }
+            let line = slot.settingGramsPerUnit.map {
+                String(format: String(localized: "given %1$@ g/U, set %2$@", table: "LoopInsight", comment: "Insight: carbs per unit actually given for a meal, and the carb ratio in Loop (1: given)(2: setting)"), ratio(given), ratio($0))
+            } ?? String(format: String(localized: "given %@ g/U", table: "LoopInsight", comment: "Insight: carbs per unit actually given for a meal (1: g/U)"), ratio(given))
+            text = text + Text(verbatim: " · ") + Text(line).foregroundColor(.secondary)
+        }
+        return text
+    }
+}
+
+/// Why something was wrong, in the family's words, for the AI to take into account.
+private struct LoopInsightComplaintSheet: View {
+    let save: (String?) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var comment = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String(localized: "For example: he was at a birthday party", table: "LoopInsight", comment: "Insight feedback: placeholder for why it was wrong"), text: $comment, axis: .vertical)
+                        .lineLimit(3 ... 6)
+                } header: {
+                    Text(String(localized: "What Was Wrong?", table: "LoopInsight", comment: "Insight feedback: header of the comment"))
+                } footer: {
+                    Text(String(localized: "Optional. Loop keeps it with the assessment and gives it to the AI next time.", table: "LoopInsight", comment: "Insight feedback in LoopFollow: what happens to the comment"))
+                }
+            }
+            .navigationTitle(String(localized: "Wrong", table: "LoopInsight", comment: "Insight feedback button: the assessment or text was wrong"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "Cancel", table: "LoopInsight", comment: "Insight feedback: cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Send", table: "LoopInsight", comment: "Insight feedback: send the comment to Loop")) {
+                        save(comment.isEmpty ? nil : comment)
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }

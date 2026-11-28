@@ -236,6 +236,38 @@ struct LoopInsightStatus: Codable, Equatable {
     var todayText: LoopInsightText?
     var dataUpdatedAt: Date?
     var lastError: String?
+    /// From a Loop of 28 November 2026 or later; see LoopInsightV2.swift.
+    var analysis: LoopInsightAnalysis?
+    var ai: LoopInsightAI?
+    var assessment: LoopInsightAssessment?
+    var accuracy: LoopInsightAccuracy?
+    var profile: LoopInsightProfile?
+
+    init(longTerm: LoopInsightLongTerm? = nil, today: LoopInsightToday? = nil, longTermText: LoopInsightText? = nil, todayText: LoopInsightText? = nil, dataUpdatedAt: Date? = nil, lastError: String? = nil) {
+        self.longTerm = longTerm
+        self.today = today
+        self.longTermText = longTermText
+        self.todayText = todayText
+        self.dataUpdatedAt = dataUpdatedAt
+        self.lastError = lastError
+    }
+
+    /// The parts from a newer Loop are read when they can be; one that can't is left out rather
+    /// than losing the whole insight.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        longTerm = try container.decodeIfPresent(LoopInsightLongTerm.self, forKey: .longTerm)
+        today = try container.decodeIfPresent(LoopInsightToday.self, forKey: .today)
+        longTermText = try container.decodeIfPresent(LoopInsightText.self, forKey: .longTermText)
+        todayText = try container.decodeIfPresent(LoopInsightText.self, forKey: .todayText)
+        dataUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .dataUpdatedAt)
+        lastError = try container.decodeIfPresent(String.self, forKey: .lastError)
+        analysis = try? container.decodeIfPresent(LoopInsightAnalysis.self, forKey: .analysis)
+        ai = try? container.decodeIfPresent(LoopInsightAI.self, forKey: .ai)
+        assessment = try? container.decodeIfPresent(LoopInsightAssessment.self, forKey: .assessment)
+        accuracy = try? container.decodeIfPresent(LoopInsightAccuracy.self, forKey: .accuracy)
+        profile = try? container.decodeIfPresent(LoopInsightProfile.self, forKey: .profile)
+    }
 }
 
 /// The document as Loop uploads it.
