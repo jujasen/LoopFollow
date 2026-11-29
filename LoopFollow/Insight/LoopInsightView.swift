@@ -346,9 +346,16 @@ private let hoursSymbol = String(localized: "h", table: "LoopInsight", comment: 
 
 private struct SuggestionRow: View {
     let suggestion: LoopInsightSuggestion
+    /// The set it is for, when Loop keeps one for kindergarten days and one for home days.
+    var setLabel: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            if let setLabel {
+                Text(verbatim: setLabel)
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.secondary)
+            }
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: "\(title) \(String(format: "%02d", suggestion.startHour))–\(String(format: "%02d", suggestion.endHour))")
                     .font(.subheadline.weight(.semibold))
@@ -622,14 +629,18 @@ extension LoopInsightView {
         v2TodaySection(status, analysis)
         v2PatternSections(status, analysis)
         let suggestions = analysis.recommendations.filter { !$0.isStale }
+        let sets = status.dayProfiles.flatMap { $0.enabled ? $0 : nil }
         if !suggestions.isEmpty {
             Section {
-                ForEach(suggestions, id: \.self) { SuggestionRow(suggestion: $0) }
+                ForEach(suggestions, id: \.self) { SuggestionRow(suggestion: $0, setLabel: sets == nil ? nil : ($0.dayKind.map(LoopInsightDayProfiles.name) ?? String(localized: "Both sets", table: "LoopInsight", comment: "Insight: a suggestion for the evening or night, which both day sets share"))) }
             } header: {
                 Text(String(localized: "Suggested Settings", table: "LoopInsight", comment: "Header of the suggested therapy settings changes in the insight tab"))
             } footer: {
                 Text(String(localized: "Found by Loop in the patterns above, not by the AI. Turned on in Loop's insight tab.", table: "LoopInsight", comment: "Insight: where settings suggestions come from and where they are turned on"))
             }
+        }
+        if let dayProfiles = status.dayProfiles {
+            v2DayProfilesSection(dayProfiles)
         }
         if let accuracy = status.accuracy, !accuracy.lines.isEmpty || accuracy.helpful + accuracy.notHelpful > 0 {
             Section {
@@ -803,6 +814,73 @@ extension LoopInsightView {
         }
     }
 
+    // MARK: Kindergarten and home settings
+
+    private func v2DayProfilesSection(_ sets: LoopInsightDayProfiles) -> some View {
+        Section {
+            if sets.enabled {
+                LabeledValue(label: String(localized: "In use now", table: "LoopInsight", comment: "Day sets: the set Loop uses now"), value: LoopInsightDayProfiles.name(sets.active))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(sets.forTomorrow
+                        ? String(localized: "Tomorrow", table: "LoopInsight", comment: "Day sets: the choice is for tomorrow (after 17:00)")
+                        : String(localized: "Today", table: "LoopInsight", comment: "Day sets: the choice is for today"))
+                        .font(.subheadline.weight(.semibold))
+                    HStack {
+                        ForEach(["kindergarten", "home"], id: \.self) { kind in
+                            Button {
+                                send("day-" + kind, action: "day", text: kind == sets.planned ? "auto" : kind)
+                            } label: {
+                                Text(verbatim: LoopInsightDayProfiles.name(kind)).frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(sets.wanted == kind ? .accentColor : .secondary)
+                            .disabled(sets.wanted == kind)
+                        }
+                    }
+                    if sets.chosen != nil {
+                        Text(String(format: String(localized: "Chosen; the weekday says %@.", table: "LoopInsight", comment: "Day sets: the set was chosen against the weekday (1: set name)"), LoopInsightDayProfiles.name(sets.planned)))
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                    }
+                    if sent.contains("day-kindergarten") || sent.contains("day-home") {
+                        sentLabel
+                    }
+                }
+                .padding(.vertical, 2)
+                if let error = sets.lastError, sets.active != sets.wanted {
+                    Text(String(format: String(localized: "Loop could not change set: %@. It tries again in ten minutes.", table: "LoopInsight", comment: "Day sets: changing set failed (1: error)"), error))
+                        .font(.footnote)
+                        .foregroundColor(.red)
+                }
+                if let kindergarten = sets.kindergarten, let home = sets.home {
+                    LoopInsightDayProfilesComparison(kindergarten: kindergarten, home: home, startHour: sets.dayStartHour ?? 6, endHour: sets.dayEndHour ?? 17)
+                }
+            } else {
+                Text(String(localized: "Loop can keep one set of carb ratio, insulin sensitivity and basal rate for kindergarten days and one for home days. Only 06–17 can differ.", table: "LoopInsight", comment: "Day sets: what they are, when they are off"))
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                if sent.contains("day-on") {
+                    sentLabel
+                } else {
+                    Button {
+                        send("day-on", action: "day", text: "on")
+                    } label: {
+                        Text(String(localized: "Turn On Two Sets", table: "LoopInsight", comment: "Day sets: button turning them on"))
+                    }
+                }
+            }
+        } header: {
+            Text(String(localized: "Kindergarten and Home Settings", table: "LoopInsight", comment: "Day sets: section header"))
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "Loop changes to the set for the next day at 17:00, by the kindergarten days. From 17:00 both sets are the same. Settings changed from here change the set in use.", table: "LoopInsight", comment: "Day sets: how the set is chosen, and what remote settings change"))
+                if let sendProblem {
+                    Text(sendProblem).foregroundColor(.orange)
+                }
+            }
+        }
+    }
+
     // MARK: About him
 
     private func v2AboutSection(_ profile: LoopInsightProfile) -> some View {
@@ -942,6 +1020,57 @@ extension LoopInsightView {
                     : String(localized: "LoopFollow can only read Nightscout, so it can't send this to Loop. Give LoopFollow a token with the careportal role (Settings → Nightscout).", table: "LoopInsight", comment: "Insight: feedback could not be sent, the Nightscout token can't write")
             }
         }
+    }
+}
+
+/// The daytime of both sets, stretch by stretch where either changes.
+private struct LoopInsightDayProfilesComparison: View {
+    let kindergarten: LoopInsightDayProfiles.Set
+    let home: LoopInsightDayProfiles.Set
+    let startHour: Int
+    let endHour: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(verbatim: String(format: "%02d–%02d", startHour, endHour))
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Text(verbatim: "🏫").frame(width: 56, alignment: .trailing)
+                Text(verbatim: "🏠").frame(width: 56, alignment: .trailing)
+            }
+            block(String(localized: "Carb ratio", table: "LoopInsight", comment: "Insight suggestion: carb ratio"), unit: "g/E", kindergarten.carbRatio, home.carbRatio, digits: 1)
+            block(String(localized: "Insulin sensitivity", table: "LoopInsight", comment: "Insight suggestion: insulin sensitivity"), unit: "mmol/L/E", kindergarten.insulinSensitivityMmol, home.insulinSensitivityMmol, digits: 1)
+            block(String(localized: "Basal rate", table: "LoopInsight", comment: "Insight suggestion: basal rate"), unit: "E/t", kindergarten.basalRate, home.basalRate, digits: 2)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func block(_ title: String, unit: String, _ first: [LoopInsightDayProfiles.Item], _ second: [LoopInsightDayProfiles.Item], digits: Int) -> some View {
+        let rows = LoopInsightDayProfiles.rows(first, second, from: Double(startHour * 3600), to: Double(endHour * 3600))
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: "\(title) (\(unit))").font(.footnote.weight(.semibold))
+            ForEach(rows, id: \.start) { row in
+                HStack {
+                    Text(verbatim: "\(Self.clock(row.start))–\(Self.clock(row.end))").foregroundColor(.secondary)
+                    Spacer()
+                    Text(verbatim: Self.number(row.kindergarten, digits)).frame(width: 56, alignment: .trailing)
+                    Text(verbatim: Self.number(row.home, digits)).frame(width: 56, alignment: .trailing)
+                }
+                .font(.footnote.monospacedDigit())
+                .foregroundColor(abs(row.kindergarten - row.home) > 1e-6 ? .primary : .secondary)
+            }
+        }
+    }
+
+    static func clock(_ seconds: Double) -> String {
+        let total = Int(seconds)
+        return String(format: "%02d", total / 3600) + (total % 3600 == 0 ? "" : String(format: ":%02d", total % 3600 / 60))
+    }
+
+    static func number(_ value: Double, _ digits: Int) -> String {
+        value.formatted(.number.precision(.fractionLength(0 ... digits)))
     }
 }
 

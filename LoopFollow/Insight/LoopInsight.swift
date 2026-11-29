@@ -145,6 +145,9 @@ struct LoopInsightSuggestion: Codable, Hashable {
     /// How the setting stands now, as Loop sees it: "open", "done" (already has the proposed
     /// value) or "changed" (changed to something else). Absent from an older Loop.
     var state: String?
+    /// With a set for kindergarten days and one for home days (Loop from 29 November 2026):
+    /// "kindergarten" or "home"; absent for the evening and night, which both sets share.
+    var dayKind: String?
 
     var isDone: Bool { state == "done" }
     var isStale: Bool { state == "changed" }
@@ -242,6 +245,8 @@ struct LoopInsightStatus: Codable, Equatable {
     var assessment: LoopInsightAssessment?
     var accuracy: LoopInsightAccuracy?
     var profile: LoopInsightProfile?
+    /// From a Loop of 29 November 2026 or later.
+    var dayProfiles: LoopInsightDayProfiles?
 
     init(longTerm: LoopInsightLongTerm? = nil, today: LoopInsightToday? = nil, longTermText: LoopInsightText? = nil, todayText: LoopInsightText? = nil, dataUpdatedAt: Date? = nil, lastError: String? = nil) {
         self.longTerm = longTerm
@@ -267,6 +272,7 @@ struct LoopInsightStatus: Codable, Equatable {
         assessment = try? container.decodeIfPresent(LoopInsightAssessment.self, forKey: .assessment)
         accuracy = try? container.decodeIfPresent(LoopInsightAccuracy.self, forKey: .accuracy)
         profile = try? container.decodeIfPresent(LoopInsightProfile.self, forKey: .profile)
+        dayProfiles = try? container.decodeIfPresent(LoopInsightDayProfiles.self, forKey: .dayProfiles)
     }
 }
 

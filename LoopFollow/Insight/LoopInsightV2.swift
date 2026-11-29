@@ -182,6 +182,72 @@ struct LoopInsightProfile: Codable, Equatable {
     var proposed: [Note]
 }
 
+/// Loop's two sets of settings, one for kindergarten days and one for home days. Only 06–17
+/// can differ; Loop changes to the set for the coming day at 17:00.
+struct LoopInsightDayProfiles: Codable, Equatable {
+    struct Item: Codable, Equatable {
+        /// Seconds from midnight.
+        var start: Double
+        var value: Double
+    }
+
+    struct Set: Codable, Equatable {
+        var carbRatio: [Item]
+        var insulinSensitivityMmol: [Item]
+        var basalRate: [Item]
+    }
+
+    var enabled: Bool
+    /// "kindergarten" or "home".
+    var active: String?
+    var wanted: String
+    var planned: String
+    var chosen: String?
+    var forTomorrow: Bool
+    var lastSwitch: Date?
+    var lastError: String?
+    var kindergarten: Set?
+    var home: Set?
+    var dayStartHour: Int?
+    var dayEndHour: Int?
+
+    static func name(_ kind: String?) -> String {
+        switch kind {
+        case "kindergarten": return "🏫 " + String(localized: "Kindergarten", table: "LoopInsight", comment: "Insight profile: header of kindergarten days and meals")
+        case "home": return "🏠 " + String(localized: "Home", table: "LoopInsight", comment: "Day sets: the set for home days")
+        default: return "–"
+        }
+    }
+
+    static func value(at time: Double, in items: [Item]) -> Double? {
+        let sorted = items.sorted { $0.start < $1.start }
+        return (sorted.last { $0.start <= time } ?? sorted.first)?.value
+    }
+
+    struct Row: Equatable {
+        var start: Double
+        var end: Double
+        var kindergarten: Double
+        var home: Double
+    }
+
+    /// The daytime of both sets, in stretches where neither changes.
+    static func rows(_ kindergarten: [Item], _ home: [Item], from start: Double = 6 * 3600, to end: Double = 17 * 3600) -> [Row] {
+        let starts = Swift.Set([start] + (kindergarten + home).map(\.start).filter { $0 >= start && $0 < end }).sorted()
+        var rows: [Row] = []
+        for (index, time) in starts.enumerated() {
+            let stop = index + 1 < starts.count ? starts[index + 1] : end
+            guard let a = value(at: time, in: kindergarten), let b = value(at: time, in: home) else { continue }
+            if let last = rows.last, abs(last.kindergarten - a) < 1e-9, abs(last.home - b) < 1e-9 {
+                rows[rows.count - 1].end = stop
+            } else {
+                rows.append(Row(start: time, end: stop, kindergarten: a, home: b))
+            }
+        }
+        return rows
+    }
+}
+
 // MARK: - Words, as Loop shows them
 
 enum LoopInsightNowText {

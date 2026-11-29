@@ -71,4 +71,46 @@ struct LoopInsightV2Tests {
         let decoded = try LoopInsightDocument.decoder().decode(LoopInsightDocument.self, from: encoder.encode(document))
         #expect(decoded == document)
     }
+    /// The two sets as Loop shares them (Loop's `DayProfilesShared`, 29 November 2026).
+    private static let dayProfiles = #"""
+{"enabled":true,"active":"kindergarten","wanted":"home","planned":"kindergarten","chosen":"home","forTomorrow":false,"lastError":"Pod not reachable","kindergarten":{"carbRatio":[{"start":0,"value":10},{"start":39600,"value":8},{"start":50400,"value":10}],"insulinSensitivityMmol":[{"start":0,"value":15}],"basalRate":[{"start":0,"value":0.1}]},"home":{"carbRatio":[{"start":0,"value":10}],"insulinSensitivityMmol":[{"start":0,"value":15}],"basalRate":[{"start":0,"value":0.1}]},"dayStartHour":6,"dayEndHour":17}
+"""#
+
+    @Test("the kindergarten and home sets are read, and each suggestion's set")
+    func readsTheDaySets() throws {
+        var object = try Self.object()
+        var insight = try #require(object["insight"] as? [String: Any])
+        insight["dayProfiles"] = try JSONSerialization.jsonObject(with: Data(Self.dayProfiles.utf8))
+        var analysis = try #require(insight["analysis"] as? [String: Any])
+        var recommendations = try #require(analysis["recommendations"] as? [[String: Any]])
+        recommendations[0]["dayKind"] = "kindergarten"
+        analysis["recommendations"] = recommendations
+        insight["analysis"] = analysis
+        object["insight"] = insight
+
+        let document = try #require(LoopInsightDocument.find(in: [object]))
+        let sets = try #require(document.insight.dayProfiles)
+        #expect(sets.enabled)
+        #expect(sets.active == "kindergarten")
+        #expect(sets.chosen == "home")
+        #expect(sets.lastError == "Pod not reachable")
+        #expect(document.insight.analysis?.recommendations.first?.dayKind == "kindergarten")
+
+        let kindergarten = try #require(sets.kindergarten)
+        let home = try #require(sets.home)
+        let rows = LoopInsightDayProfiles.rows(kindergarten.carbRatio, home.carbRatio)
+        let expected: [LoopInsightDayProfiles.Row] = [
+            LoopInsightDayProfiles.Row(start: 21600, end: 39600, kindergarten: 10, home: 10),
+            LoopInsightDayProfiles.Row(start: 39600, end: 50400, kindergarten: 8, home: 10),
+            LoopInsightDayProfiles.Row(start: 50400, end: 61200, kindergarten: 10, home: 10),
+        ]
+        #expect(rows == expected)
+    }
+
+    @Test("an insight without the sets still reads")
+    func readsWithoutTheDaySets() throws {
+        let document = try #require(LoopInsightDocument.find(in: [try Self.object()]))
+        #expect(document.insight.dayProfiles == nil)
+        #expect(document.insight.analysis?.recommendations.first?.dayKind == nil)
+    }
 }
