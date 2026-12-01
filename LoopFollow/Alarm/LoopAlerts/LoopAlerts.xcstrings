@@ -1,0 +1,774 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Nightscout is not set up.": {
+      "comment": "Loop alerts: no Nightscout",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nightscout er ikke satt opp."
+          }
+        }
+      }
+    },
+    "Scan Loop's QR code under Remote control first. Loop's alerts use it to keep this phone's push address secret.": {
+      "comment": "Loop alerts: the QR secret is missing",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skann QR-koden fra Loop under Fjernstyring først. Varslene bruker den til å holde push-adressen til denne telefonen hemmelig."
+          }
+        }
+      }
+    },
+    "This phone has no push address yet. Open LoopFollow again in a moment. If it stays like this, turn on notifications for LoopFollow in the iOS settings.": {
+      "comment": "Loop alerts: no APNs device token",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonen har ikke fått en push-adresse ennå. Åpne LoopFollow igjen om litt. Hvis det ikke går over, må varsler for LoopFollow slås på i iOS-innstillingene."
+          }
+        }
+      }
+    },
+    "LoopFollow's APNs key is missing. Add it under Settings → APN.": {
+      "comment": "Loop alerts: LoopFollow's APNs key id or key is missing",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LoopFollow mangler APNs-nøkkelen. Legg den inn under Innstillinger → APN."
+          }
+        }
+      }
+    },
+    "The Nightscout token can't write to the food collection. It needs a role with api:food:create, update and delete (the role loopfollow has it).": {
+      "comment": "Loop alerts: the subscription was refused",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nightscout-tokenet kan ikke skrive i food-samlingen. Det trenger en rolle med api:food:create, update og delete (rollen loopfollow har det)."
+          }
+        }
+      }
+    },
+    "The Nightscout token can't write treatments, so Loop isn't told.": {
+      "comment": "Loop alerts: a treatment was refused",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nightscout-tokenet kan ikke skrive behandlinger, så Loop får ikke beskjed."
+          }
+        }
+      }
+    },
+    "Nightscout answered %d.": {
+      "comment": "Loop alerts: HTTP status (1: status)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nightscout svarte %d."
+          }
+        }
+      }
+    },
+    "Sent. Loop uses the new rules after its next run, within 5 minutes.": {
+      "comment": "Loop alerts: the rules were sent",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt. Loop bruker de nye reglene etter neste runde, innen 5 minutter."
+          }
+        }
+      }
+    },
+    "No new readings for %d min": {
+      "comment": "Notification title (1: minutes)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen nye målinger på %d min"
+          }
+        }
+      }
+    },
+    "LoopFollow hasn't seen a new reading since %@. Check Walter's phone and Nightscout.": {
+      "comment": "Notification body (1: time of the last reading)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LoopFollow har ikke sett en ny måling siden %@. Sjekk Walters telefon og Nightscout."
+          }
+        }
+      }
+    },
+    "Urgent low": {
+      "comment": "Alert kind",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kritisk lavt"
+          }
+        }
+      }
+    },
+    "Low": {
+      "comment": "Alert kind",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lavt"
+          }
+        }
+      }
+    },
+    "High": {
+      "comment": "Alert kind",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Høyt"
+          }
+        }
+      }
+    },
+    "Loop not running": {
+      "comment": "Alert kind",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop går ikke"
+          }
+        }
+      }
+    },
+    "Possible pump failure": {
+      "comment": "Alert kind",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mulig pumpesvikt"
+          }
+        }
+      }
+    },
+    "Sound always": {
+      "comment": "Sound choice",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyd alltid"
+          }
+        }
+      }
+    },
+    "Day only": {
+      "comment": "Sound choice: sound outside the night window",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bare dag"
+          }
+        }
+      }
+    },
+    "No sound": {
+      "comment": "Sound choice",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uten lyd"
+          }
+        }
+      }
+    },
+    "Alerts from Loop": {
+      "comment": "Screen title",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsler fra Loop"
+          }
+        }
+      }
+    },
+    "Use alerts from Loop": {
+      "comment": "Master switch",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruk varsler fra Loop"
+          }
+        }
+      }
+    },
+    "Loop on Walter's phone decides when to alert and sends a push here. Tap the alert to confirm that you have seen it. Then it stops repeating for the others too.": {
+      "comment": "Under the master switch",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop på Walters telefon bestemmer når det skal varsles, og sender en push hit. Trykk på varselet for å bekrefte at du har sett det. Da slutter det å gjentas hos de andre også."
+          }
+        }
+      }
+    },
+    "Your name": {
+      "comment": "Field label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navnet ditt"
+          }
+        }
+      }
+    },
+    "The others see «%@ has seen it» when you confirm.": {
+      "comment": "Under the name (1: the name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De andre ser «%@ har sett det» når du bekrefter."
+          }
+        }
+      }
+    },
+    "Sound": {
+      "comment": "Picker label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyd"
+          }
+        }
+      }
+    },
+    "These rules decide when Loop alerts, for everyone who follows. Changes are sent to Loop.": {
+      "comment": "Above the shared rules",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disse reglene bestemmer når Loop varsler, for alle som følger. Endringer sendes til Loop."
+          }
+        }
+      }
+    },
+    "This phone": {
+      "comment": "Section",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne telefonen"
+          }
+        }
+      }
+    },
+    "What this phone gets. Everything comes as a time-sensitive notification, with or without sound.": {
+      "comment": "Section footer",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hva denne telefonen får. Alt kommer som tidssensitive varsler, med eller uten lyd."
+          }
+        }
+      }
+    },
+    "Night": {
+      "comment": "Section",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natt"
+          }
+        }
+      }
+    },
+    "Night from": {
+      "comment": "Time picker",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natt fra"
+          }
+        }
+      }
+    },
+    "Night to": {
+      "comment": "Time picker",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natt til"
+          }
+        }
+      }
+    },
+    "No new readings": {
+      "comment": "Section",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen nye målinger"
+          }
+        }
+      }
+    },
+    "Alert when no new readings come": {
+      "comment": "Toggle",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsle når det ikke kommer nye målinger"
+          }
+        }
+      }
+    },
+    "After": {
+      "comment": "Stepper label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etter"
+          }
+        }
+      }
+    },
+    "LoopFollow checks this itself, because Loop can't alert when Walter's phone is off or without network.": {
+      "comment": "Section footer",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dette sjekker LoopFollow selv, fordi Loop ikke kan varsle når Walters telefon er slått av eller uten nett."
+          }
+        }
+      }
+    },
+    "Rules (the same for everyone)": {
+      "comment": "Section",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regler (like for alle)"
+          }
+        }
+      }
+    },
+    "On": {
+      "comment": "Toggle",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På"
+          }
+        }
+      }
+    },
+    "Below": {
+      "comment": "Threshold label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under"
+          }
+        }
+      }
+    },
+    "Above": {
+      "comment": "Threshold label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over"
+          }
+        }
+      }
+    },
+    "Lasts at least": {
+      "comment": "Delay label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varer minst"
+          }
+        }
+      }
+    },
+    "Repeat until confirmed": {
+      "comment": "Repeat label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gjenta til noen bekrefter"
+          }
+        }
+      }
+    },
+    "Never": {
+      "comment": "Repeat: never",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aldri"
+          }
+        }
+      }
+    },
+    "Quiet after confirmed": {
+      "comment": "Quiet label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stille etter bekreftet"
+          }
+        }
+      }
+    },
+    "Save in Loop": {
+      "comment": "Button",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagre i Loop"
+          }
+        }
+      }
+    },
+    "Urgent low can't be turned off and is quiet for at most 15 minutes. An alert comes again at once if it gets worse.": {
+      "comment": "Section footer",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kritisk lavt kan ikke slås av og er stille i høyst 15 minutter. Et varsel kommer igjen med en gang hvis det blir verre."
+          }
+        }
+      }
+    },
+    "The rules show up when Loop has put its alerts in Nightscout.": {
+      "comment": "Rules section without Loop's document",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglene vises når Loop har lagt varslene sine i Nightscout."
+          }
+        }
+      }
+    },
+    "Status": {
+      "comment": "Section",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "Loop has no alerts in Nightscout yet. It needs a newer Loop build.": {
+      "comment": "Status",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop har ikke lagt varsler i Nightscout ennå. Det trenger et nyere Loop-bygg."
+          }
+        }
+      }
+    },
+    "Alerts are turned off in Loop": {
+      "comment": "Status",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsler er slått av i Loop"
+          }
+        }
+      }
+    },
+    "Your old alarms stay as they are until alerts are turned on in Loop (Loop → Settings → Alerts).": {
+      "comment": "Status hint",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De gamle alarmene dine står som før til varsler er slått på i Loop (Loop → Innstillinger → Varsler)."
+          }
+        }
+      }
+    },
+    "Alerts are on in Loop": {
+      "comment": "Status",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsler er på i Loop"
+          }
+        }
+      }
+    },
+    "Signed up with Loop %@": {
+      "comment": "Status (1: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påmeldt hos Loop %@"
+          }
+        }
+      }
+    },
+    "Sending …": {
+      "comment": "Status",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sender …"
+          }
+        }
+      }
+    },
+    "Loop's last push here: %@ (answer %d)": {
+      "comment": "Status (1: time, 2: APNs status)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siste push fra Loop hit: %@ (svar %d)"
+          }
+        }
+      }
+    },
+    "Loop hasn't sent anything here yet.": {
+      "comment": "Status",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop har ikke sendt noe hit ennå."
+          }
+        }
+      }
+    },
+    "Loop doesn't list this phone yet. It reads sign-ups every 10 minutes.": {
+      "comment": "Status",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop har ikke denne telefonen på listen ennå. Den leser påmeldinger hvert 10. minutt."
+          }
+        }
+      }
+    },
+    "Loop couldn't reach this phone: %@": {
+      "comment": "Status (1: error)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop nådde ikke denne telefonen: %@"
+          }
+        }
+      }
+    },
+    "Old alarms turned off here: %d": {
+      "comment": "Status (1: count)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gamle alarmer slått av her: %d"
+          }
+        }
+      }
+    },
+    "They are turned on again when you turn off alerts from Loop.": {
+      "comment": "Status footer",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De slås på igjen når du slår av varsler fra Loop."
+          }
+        }
+      }
+    },
+    "Not confirmed yet": {
+      "comment": "Card",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke bekreftet ennå"
+          }
+        }
+      }
+    },
+    "%@ has seen it %@": {
+      "comment": "Card (1: name, 2: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ har sett det %@"
+          }
+        }
+      }
+    },
+    "Quiet until %@": {
+      "comment": "Card (1: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stille til %@"
+          }
+        }
+      }
+    },
+    "%d min": {
+      "comment": "Duration",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d min"
+          }
+        }
+      }
+    },
+    "Old alarms": {
+      "comment": "Section header in the alarm list",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gamle alarmer"
+          }
+        }
+      }
+    },
+    "Couldn't read Nightscout: %@": {
+      "comment": "Status (1: error)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke lese Nightscout: %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -61,6 +61,8 @@ class Storage {
 
     var alarms = StorageValue<[Alarm]>(key: "alarms", defaultValue: [])
     var alarmConfiguration = StorageValue<AlarmConfiguration>(key: "alarmConfiguration", defaultValue: .default)
+    /// «Varsler fra Loop»: this phone's choices for the alerts Loop sends.
+    var loopAlertSettings = StorageValue<LoopAlertSettings>(key: "loopAlertSettings", defaultValue: .default)
 
     var lastOverrideStartNotified = StorageValue<TimeInterval?>(key: "lastOverrideStartNotified", defaultValue: nil)
     var lastOverrideEndNotified = StorageValue<TimeInterval?>(key: "lastOverrideEndNotified", defaultValue: nil)

@@ -101,6 +101,12 @@ class AlarmManager {
                 continue
             }
 
+            // Loop's alerts send these as pushes now: no alarm here.
+            if LoopAlertStore.suppressesOldAlarm(alarm.type) {
+                if Observable.shared.currentAlarm.value == alarm.id { stopAlarm() }
+                continue
+            }
+
             // If the alarm itself is snoozed skip it, and skip lower‑priority alarms of the same type.
             // We still want other types af alarm to go off, so we continue here without breaking
             if let until = alarm.snoozedUntil, until > now {

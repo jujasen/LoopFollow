@@ -90,6 +90,10 @@ struct MainHomeView: View {
                         .padding(.bottom, 8)
                 }
 
+                // The open alert from Loop, and whether someone has seen it
+                LoopAlertCard()
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+
                 // Remote commands sent from here, until Loop has said what became of them
                 RemoteCommandCard()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)

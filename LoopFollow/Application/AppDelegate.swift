@@ -123,6 +123,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         let tokenString = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
 
         Observable.shared.loopFollowDeviceToken.value = tokenString
+        // Loop's alerts need this address; the sign-up is sent again when it changed.
+        Task { @MainActor in await LoopAlertStore.shared.ensureSubscription() }
 
         LogManager.shared.log(category: .apns, message: "Successfully registered for remote notifications with token: \(LogRedactor.tail(tokenString))")
     }
@@ -187,6 +189,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         RemoteCommandTracker.shared.handleNotification(userInfo: response.notification.request.content.userInfo)
+
+        // An alert from Loop: a tap that opens the app is the confirmation that someone has seen it.
+        if let push = LoopAlertPush(userInfo: response.notification.request.content.userInfo) {
+            if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+                UIApplication.shared.topMost?.dismiss(animated: true)
+                Observable.shared.selectedTabIndex.value = 0
+                MainActor.assumeIsolated {
+                    LoopAlertStore.shared.acknowledge(push)
+                    LoopAlertStore.shared.didReceive(push)
+                }
+            }
+            completionHandler()
+            return
+        }
 
         if response.actionIdentifier == "OPEN_APP_ACTION" {
             // Dismiss any presented modal/sheet so the user actually sees Home
@@ -299,6 +315,14 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             category: .general,
             message: "Will present notification: keys=\(userInfoKeys), interruption=\(content.interruptionLevel.rawValue), title=\(content.title.isEmpty ? "empty" : "set"), body=\(content.body.isEmpty ? "empty" : "set")"
         )
+
+        // An alert from Loop: a banner with its sound while firing; Loop's quiet updates (seen by
+        // someone else, over) only replace it in the list.
+        if let push = LoopAlertPush(userInfo: content.userInfo) {
+            MainActor.assumeIsolated { LoopAlertStore.shared.didReceive(push) }
+            completionHandler(push.state == .firing ? [.banner, .sound, .list] : [.list])
+            return
+        }
 
         // Suppress notifications iOS routes here that we never intended to surface:
         // the Live Activity push-to-start uses interruption-level: passive with empty

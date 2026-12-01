@@ -323,6 +323,9 @@ extension MainViewController {
             Storage.shared.lastDeltaMgdl.value = Double(deltaBG)
             Storage.shared.lastTrendCode.value = entries[latestEntryIndex].direction
 
+            // Alerts from Loop: its state, this phone's sign-up and the no-new-readings check
+            LoopAlertStore.shared.didFetchGlucose(latestReading: Date(timeIntervalSince1970: lastBGTime))
+
             // Mark BG data as loaded for initial loading state
             self.markDataLoaded("bg")
 

@@ -44,6 +44,8 @@ enum FavoriteFoodSyncDocument {
 
     static func parse(_ raw: [String: Any]) -> Parsed? {
         guard let nsID = raw["_id"] as? String, !nsID.isEmpty else { return nil }
+        // Loop's alert documents live in the same collection; they are never foods.
+        guard !LoopAlertNightscout.isAlertDocument(raw) else { return nil }
 
         if let block = raw[blockKey] as? [String: Any] {
             return parse(block: block, nsID: nsID, raw: raw)

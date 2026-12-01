@@ -73,6 +73,17 @@ struct AlarmListView: View {
 
     var body: some View {
         List {
+            // --- ALERTS FROM LOOP: pushes Loop sends, which replace the low, high and loop alarms here ---
+            if searchText.isEmpty {
+                Section {
+                    NavigationLink {
+                        LoopAlertsSettingsView()
+                    } label: {
+                        Label(LoopAlertText.title, systemImage: "bell.badge")
+                    }
+                }
+            }
+
             // --- SNOOZED ALARMS SECTION ---
             if !snoozedAlarms.isEmpty {
                 Section(header: Text("Snoozed")) {
