@@ -10,6 +10,14 @@ import SwiftUI
 struct TherapySettingsView: View {
     @Environment(\.presentationMode) var presentationMode
 
+    /// One of Loop's two sets (kindergarten or home days) instead of Loop's settings now: only its
+    /// carb ratio, insulin sensitivity and basal rate, sent with `day-set`.
+    let daySet: DaySetTarget?
+
+    init(daySet: DaySetTarget? = nil) {
+        self.daySet = daySet
+    }
+
     @State private var original = TherapySettingsDraft(glucoseUnit: .millimolesPerLiter)
     @State private var draft = TherapySettingsDraft(glucoseUnit: .millimolesPerLiter)
     @State private var loadedAt: Date?
@@ -55,11 +63,23 @@ struct TherapySettingsView: View {
         draft.isChanged(setting, from: original)
     }
 
-    private var hasChanges: Bool { draft != original }
+    /// The draft as it is sent: for the set not in use, with the shared evening and night kept.
+    private var outgoing: TherapySettingsDraft {
+        daySet.map { draft.keepingSharedPart(of: original, daySet: $0) } ?? draft
+    }
 
-    private var issues: [TherapyIssue] { draft.issues(comparedTo: original) }
+    private var hasChanges: Bool { daySet == nil ? draft != original : (draft != original && !outgoing.changedSettings(from: original).isEmpty) }
 
-    private var blockingIssues: [TherapyIssue] { issues.filter { $0.severity == .blocking } }
+    private var issues: [TherapyIssue] { outgoing.issues(comparedTo: original) }
+
+    private var blockingIssues: [TherapyIssue] {
+        issues.filter { $0.severity == .blocking } + (daySet.map { draft.daySetIssues(comparedTo: original, daySet: $0) } ?? [])
+    }
+
+    /// Loop's two sets as last shared, when they are on: the screen for Loop's settings says which set it changes.
+    private var dayProfiles: LoopInsightDayProfiles? {
+        LoopInsightStore.shared.document?.insight.dayProfiles.flatMap { $0.enabled ? $0 : nil }
+    }
 
     private var hasProfile: Bool {
         !original.carbRatios.isEmpty || !original.sensitivities.isEmpty || !original.basalRates.isEmpty
@@ -77,22 +97,32 @@ struct TherapySettingsView: View {
                     }
                 } else {
                     Section {
+                        if let daySetNote {
+                            Label(daySetNote, systemImage: "calendar")
+                                .font(.subheadline.weight(.semibold))
+                        }
                         Text(headerText)
                             .font(.footnote)
                             .foregroundColor(.secondary)
                     }
-                    dosingSection
-                    glucoseSafetyLimitSection
-                    correctionRangeSection
-                    rangeSection(.preMealRange, range: draft.preMealRange, footer: String(localized: "The target Loop uses while Pre-Meal is on, until carbs are entered."))
-                    rangeSection(.workoutRange, range: draft.workoutRange, footer: String(localized: "The target Loop uses while the Workout override is on."))
-                    scheduleSection(.carbRatio)
-                    scheduleSection(.basalRate)
-                    deliveryLimitsSection
-                    scheduleSection(.insulinSensitivity)
-                    insulinModelSection
-                    overridePresetsSection
-                    experimentsSection
+                    if daySet != nil {
+                        scheduleSection(.carbRatio)
+                        scheduleSection(.insulinSensitivity)
+                        scheduleSection(.basalRate)
+                    } else {
+                        dosingSection
+                        glucoseSafetyLimitSection
+                        correctionRangeSection
+                        rangeSection(.preMealRange, range: draft.preMealRange, footer: String(localized: "The target Loop uses while Pre-Meal is on, until carbs are entered."))
+                        rangeSection(.workoutRange, range: draft.workoutRange, footer: String(localized: "The target Loop uses while the Workout override is on."))
+                        scheduleSection(.carbRatio)
+                        scheduleSection(.basalRate)
+                        deliveryLimitsSection
+                        scheduleSection(.insulinSensitivity)
+                        insulinModelSection
+                        overridePresetsSection
+                        experimentsSection
+                    }
 
                     if !blockingIssues.isEmpty {
                         Section(header: Text("Can't Send Yet")) {
@@ -137,9 +167,15 @@ struct TherapySettingsView: View {
                     .background(.bar)
                 }
             }
-            .navigationTitle("Therapy Settings")
+            .navigationTitle(daySet?.name ?? String(localized: "Therapy Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Opened as a sheet from the insight tab, with no back button.
+                if daySet != nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { presentationMode.wrappedValue.dismiss() }
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if hasChanges {
                         Button("Revert") { draft = original }
@@ -166,8 +202,9 @@ struct TherapySettingsView: View {
                 }
             }) {
                 TherapyReviewView(
-                    changes: draft.changes(from: original),
+                    changes: outgoing.changes(from: original),
                     warnings: issues.filter { $0.severity == .warning },
+                    daySetNote: daySet.map(reviewNote),
                     onSend: {
                         sendAfterReview = true
                         showReview = false
@@ -205,8 +242,30 @@ struct TherapySettingsView: View {
         }
     }
 
+    /// Which set the screen changes, when Loop keeps two.
+    private var daySetNote: String? {
+        if let daySet {
+            return daySet.isActive
+                ? String(format: String(localized: "%@ · in use now", comment: "Therapy settings for one day set: the set is Loop's settings now (1: set name)"), daySet.name)
+                : String(format: String(localized: "%@ · not in use now", comment: "Therapy settings for one day set: Loop uses the other set now (1: set name)"), daySet.name)
+        }
+        guard let dayProfiles, let active = dayProfiles.active else { return nil }
+        return String(format: String(localized: "Changes %@, the set in use now", comment: "Loop's therapy settings screen when Loop keeps two day sets (1: set name)"), LoopInsightDayProfiles.name(active))
+    }
+
     private var headerText: String {
         var text = String(localized: "Tap a value to change it. Changes are reviewed before they are sent, and Loop checks them again: if one value is outside what Loop allows, nothing is changed.")
+        if let daySet {
+            let shared = String(format: String(localized: "From %1$@ to %2$@ both sets are the same.", comment: "Day set editor: the shared evening and night (1: end of daytime, e.g. 17)(2: start of daytime, e.g. 06)"),
+                                String(format: "%02d", daySet.dayEndHour), String(format: "%02d", daySet.dayStartHour))
+            let what = daySet.isActive
+                ? String(localized: "These are Loop's settings now. A change from 17 to 06 reaches both sets.", comment: "Day set editor header: the set in use")
+                : String(localized: "Loop keeps these in the set and uses them when it changes to it. Only the daytime can be changed here.", comment: "Day set editor header: the set not in use")
+            return [shared, what, text].joined(separator: " ")
+        }
+        if dayProfiles != nil {
+            text += " " + String(localized: "The other set is changed in Insight.", comment: "Therapy settings screen when Loop keeps two day sets: where the set not in use is changed")
+        }
         if let loadedAt {
             let formatter = RelativeDateTimeFormatter()
             formatter.unitsStyle = .full
@@ -571,8 +630,13 @@ struct TherapySettingsView: View {
         guard !didLoad else { return }
         didLoad = true
         let profile = ProfileManager.shared
-        loadedAt = profile.loadedAt
-        original = TherapySettingsDraft.fromProfile(profile)
+        if let daySet {
+            loadedAt = LoopInsightStore.shared.document?.uploadedAt
+            original = TherapySettingsDraft.fromDaySet(daySet.set, glucoseUnit: profile.units, maximumBasalRate: profile.loopTherapySettings.maximumBasalRatePerHour)
+        } else {
+            loadedAt = profile.loadedAt
+            original = TherapySettingsDraft.fromProfile(profile)
+        }
         draft = original
 
         if !LoopAPNSService().validateSetup() {
@@ -685,6 +749,12 @@ struct TherapySettingsView: View {
 
     // MARK: - Sending
 
+    private func reviewNote(_ daySet: DaySetTarget) -> String {
+        daySet.isActive
+            ? String(format: String(localized: "For %@, the set in use now: Loop starts dosing with the new values right away.", comment: "Day set review: the set in use (1: set name)"), daySet.name)
+            : String(format: String(localized: "For %@: Loop keeps the new values in the set and doses with them from when it changes to it.", comment: "Day set review: the set not in use (1: set name)"), daySet.name)
+    }
+
     private func review() {
         if let issue = blockingIssues.first {
             alertMessage = "\(issue.setting.title): \(issue.message)"
@@ -725,7 +795,19 @@ struct TherapySettingsView: View {
             return
         }
 
-        let therapySettings = draft.payload(from: original)
+        let therapySettings: [String: Any]
+        if let daySet {
+            // An older Loop ignores `day-set` and would change the set in use instead.
+            guard LoopInsightStore.shared.document?.insight.dayProfiles?.canEditSets == true else {
+                alertMessage = String(localized: "This Loop can't take changes to one set yet. Update Loop first.", comment: "Day set editor: Loop doesn't know day-set")
+                alertType = .error
+                showAlert = true
+                return
+            }
+            therapySettings = draft.payload(from: original, daySet: daySet)
+        } else {
+            therapySettings = draft.payload(from: original)
+        }
         guard !therapySettings.isEmpty else { return }
 
         isLoading = true
@@ -737,6 +819,16 @@ struct TherapySettingsView: View {
                     // Loop uploads its new profile once the change is saved; read it back soon after.
                     TaskScheduler.shared.rescheduleTask(id: .profile, to: Date().addingTimeInterval(20))
                     self.alertMessage = String(localized: "Loop confirms with a notification when the new settings are saved. If a value is outside what Loop allows, nothing is changed.")
+                    if let daySet, !daySet.isActive {
+                        self.alertMessage = String(format: String(localized: "Loop keeps the new values in %@ and uses them when it changes to that set. The insight shows them once Loop has them.", comment: "Day set editor: sent a change to the set not in use (1: set name)"), daySet.name)
+                    }
+                    // The insight shows the sets; read it again once Loop has shared the change.
+                    if daySet != nil {
+                        Task { @MainActor in
+                            try? await Task.sleep(nanoseconds: 90 * 1_000_000_000)
+                            await LoopInsightStore.shared.refresh(force: true)
+                        }
+                    }
                     self.alertType = .success
                     LogManager.shared.log(category: .apns, message: "Therapy settings sent")
                 } else {
@@ -757,12 +849,20 @@ struct TherapySettingsView: View {
 private struct TherapyReviewView: View {
     let changes: [TherapyChange]
     let warnings: [TherapyIssue]
+    /// Which day set the changes are for, when one is.
+    var daySetNote: String? = nil
     let onSend: () -> Void
     let onCancel: () -> Void
 
     var body: some View {
         NavigationView {
             List {
+                if let daySetNote {
+                    Section {
+                        Label(daySetNote, systemImage: "calendar")
+                            .font(.callout.weight(.semibold))
+                    }
+                }
                 ForEach(changes) { change in
                     Section(header: Text(change.setting.title)) {
                         ForEach(change.lines, id: \.self) { line in
@@ -788,7 +888,9 @@ private struct TherapyReviewView: View {
                     }
                 }
 
-                Section(footer: Text("Loop starts dosing with the new values right away. If any value is outside what Loop allows, nothing is changed. Loop confirms with a notification.")) {
+                Section(footer: Text(daySetNote == nil
+                        ? String(localized: "Loop starts dosing with the new values right away. If any value is outside what Loop allows, nothing is changed. Loop confirms with a notification.")
+                        : String(localized: "If any value is outside what Loop allows, nothing is changed.", comment: "Day set review footer"))) {
                     Button(role: .destructive, action: onSend) {
                         Text("Send to Loop")
                             .fontWeight(.semibold)

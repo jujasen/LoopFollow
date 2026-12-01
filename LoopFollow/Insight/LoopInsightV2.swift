@@ -210,6 +210,16 @@ struct LoopInsightDayProfiles: Codable, Equatable {
     var home: Set?
     var dayStartHour: Int?
     var dayEndHour: Int?
+    /// From a Loop of 1 December 2026 or later: Loop takes a therapy-settings command for one set
+    /// (`day-set`). An older Loop doesn't know the key and would change the set in use, so a set
+    /// is only edited from here when this is true.
+    var remoteEdit: Bool?
+
+    var canEditSets: Bool { enabled && remoteEdit == true }
+
+    func set(_ kind: String) -> Set? {
+        kind == "kindergarten" ? kindergarten : kind == "home" ? home : nil
+    }
 
     static func name(_ kind: String?) -> String {
         switch kind {
@@ -246,6 +256,17 @@ struct LoopInsightDayProfiles: Codable, Equatable {
         }
         return rows
     }
+}
+
+/// How the last «Activate» or «Undo» sent from LoopFollow went, as Loop shares it.
+struct LoopInsightRemoteActivation: Codable, Equatable {
+    /// The suggestion's id.
+    var target: String
+    /// "activate" or "undo".
+    var action: String
+    var ok: Bool
+    var message: String?
+    var date: Date
 }
 
 // MARK: - Words, as Loop shows them

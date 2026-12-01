@@ -8722,6 +8722,149 @@
           }
         }
       }
+    },
+    "%@ · in use now": {
+      "comment": "Therapy settings for one day set: the set is Loop's settings now (1: set name)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · i bruk nå"
+          }
+        }
+      }
+    },
+    "%@ · not in use now": {
+      "comment": "Therapy settings for one day set: Loop uses the other set now (1: set name)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · ikke i bruk nå"
+          }
+        }
+      }
+    },
+    "Changes %@, the set in use now": {
+      "comment": "Loop's therapy settings screen when Loop keeps two day sets (1: set name)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endrer %@, settet som er i bruk nå"
+          }
+        }
+      }
+    },
+    "From %1$@ to %2$@ both sets are the same.": {
+      "comment": "Day set editor: the shared evening and night (1: end of daytime, e.g. 17)(2: start of daytime, e.g. 06)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fra %1$@ til %2$@ er begge settene like."
+          }
+        }
+      }
+    },
+    "These are Loop's settings now. A change from 17 to 06 reaches both sets.": {
+      "comment": "Day set editor header: the set in use",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dette er Loops innstillinger nå. En endring fra 17 til 06 gjelder begge settene."
+          }
+        }
+      }
+    },
+    "Loop keeps these in the set and uses them when it changes to it. Only the daytime can be changed here.": {
+      "comment": "Day set editor header: the set not in use",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop tar vare på disse i settet og bruker dem når det bytter til det. Her kan bare dagtiden endres."
+          }
+        }
+      }
+    },
+    "The other set is changed in Insight.": {
+      "comment": "Therapy settings screen when Loop keeps two day sets: where the set not in use is changed",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det andre settet endres i Innsikt."
+          }
+        }
+      }
+    },
+    "This Loop can't take changes to one set yet. Update Loop first.": {
+      "comment": "Day set editor: Loop doesn't know day-set",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne Loop-versjonen kan ikke ta imot endringer i ett sett ennå. Oppdater Loop først."
+          }
+        }
+      }
+    },
+    "Loop keeps the new values in %@ and uses them when it changes to that set. The insight shows them once Loop has them.": {
+      "comment": "Day set editor: sent a change to the set not in use (1: set name)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop tar vare på de nye verdiene i %@ og bruker dem når det bytter til det settet. Innsikten viser dem når Loop har fått dem."
+          }
+        }
+      }
+    },
+    "For %@, the set in use now: Loop starts dosing with the new values right away.": {
+      "comment": "Day set review: the set in use (1: set name)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For %@, settet som er i bruk nå: Loop doserer med de nye verdiene med en gang."
+          }
+        }
+      }
+    },
+    "For %@: Loop keeps the new values in the set and doses with them from when it changes to it.": {
+      "comment": "Day set review: the set not in use (1: set name)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For %@: Loop tar vare på de nye verdiene i settet og doserer med dem fra det bytter til det."
+          }
+        }
+      }
+    },
+    "If any value is outside what Loop allows, nothing is changed.": {
+      "comment": "Day set review footer",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er en verdi utenfor det Loop tillater, endres ingenting."
+          }
+        }
+      }
+    },
+    "The evening and night (%1$@–%2$@) are shared by both sets. Change them in the set in use.": {
+      "comment": "Day set editor: the set not in use can only change its daytime (1: end of daytime, e.g. 17)(2: start of daytime, e.g. 06)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kveld og natt (%1$@–%2$@) er felles for begge settene. Endre det i settet som er i bruk."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

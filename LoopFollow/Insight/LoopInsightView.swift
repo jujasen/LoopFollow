@@ -27,6 +27,10 @@ struct LoopInsightView: View {
     @State private var sendProblem: String?
     @State private var complaint: LoopInsightComplaint?
     @State private var newNote = ""
+    /// The day set being edited.
+    @State var editingSet: DaySetTarget?
+    /// When «Activate» or «Undo» was sent for a suggestion, by "activate-<id>" or "undo-<id>".
+    @State var activationSent: [String: Date] = [:]
 
     /// Today's text and numbers, only while they are from today.
     private var todayText: LoopInsightText? {
@@ -60,6 +64,9 @@ struct LoopInsightView: View {
             LoopInsightComplaintSheet { comment in
                 send(complaint.key, action: complaint.action, helpful: false, comment: comment, target: complaint.target)
             }
+        }
+        .sheet(item: $editingSet) { target in
+            TherapySettingsView(daySet: target)
         }
         .listStyle(.insetGrouped)
         .navigationTitle(String(localized: "Insight", table: "LoopInsight", comment: "Title of the insight tab"))
@@ -186,12 +193,17 @@ struct LoopInsightView: View {
     private func suggestionsSection(_ suggestions: [LoopInsightSuggestion]) -> some View {
         Section {
             ForEach(suggestions, id: \.self) { suggestion in
-                SuggestionRow(suggestion: suggestion)
+                SuggestionRow(suggestion: suggestion, action: suggestionAction(suggestion, setName: nil))
             }
         } header: {
             Text(String(localized: "Suggested Settings", table: "LoopInsight", comment: "Header of the suggested therapy settings changes in the insight tab"))
         } footer: {
-            Text(String(localized: "Only patterns seen on at least three days. Talk it over with the diabetes team before changing anything.", table: "LoopInsight", comment: "Footer of the suggested therapy settings changes in the insight tab"))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "Only patterns seen on at least three days. Talk it over with the diabetes team before changing anything.", table: "LoopInsight", comment: "Footer of the suggested therapy settings changes in the insight tab"))
+                if let sendProblem {
+                    Text(sendProblem).foregroundColor(.orange)
+                }
+            }
         }
     }
 
@@ -345,9 +357,24 @@ private let unitsSymbol = String(localized: "U", table: "LoopInsight", comment: 
 private let hoursSymbol = String(localized: "h", table: "LoopInsight", comment: "Symbol for hours")
 
 private struct SuggestionRow: View {
+    /// Turning the suggestion on or undoing it from here, through Loop.
+    struct Action {
+        /// The set it is for, or «Both sets», when Loop keeps two.
+        var setName: String?
+        /// "activate" or "undo" while sent and not yet answered.
+        var pending: String?
+        var failure: String?
+        var activate: () -> Void
+        var undo: () -> Void
+    }
+
     let suggestion: LoopInsightSuggestion
     /// The set it is for, when Loop keeps one for kindergarten days and one for home days.
     var setLabel: String? = nil
+    var action: Action? = nil
+
+    @State private var confirmsActivate = false
+    @State private var confirmsUndo = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -368,7 +395,7 @@ private struct SuggestionRow: View {
                 .font(.footnote)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if suggestion.isDone {
+            if suggestion.isDone, suggestion.activatedAt == nil {
                 Label {
                     Text(String(format: NSLocalizedString("Already done: it is %@ now", tableName: "LoopInsight", comment: "Insight: a suggestion whose setting already has the proposed value (1: value with unit)"), "\(value(suggestion.proposed)) \(unit)"))
                 } icon: {
@@ -376,9 +403,79 @@ private struct SuggestionRow: View {
                 }
                 .font(.footnote)
             }
+            if let action {
+                actionRow(action)
+            }
         }
         .padding(.vertical, 2)
-        .opacity(suggestion.isDone ? 0.7 : 1)
+        .opacity(suggestion.isDone && suggestion.activatedAt == nil ? 0.7 : 1)
+        .alert(String(localized: "Turn On Suggestion?", table: "LoopInsight", comment: "Insight: title of the confirmation before turning a suggestion on from LoopFollow"), isPresented: $confirmsActivate) {
+            Button(String(localized: "Turn On", table: "LoopInsight", comment: "Insight: confirm turning a suggestion on")) { action?.activate() }
+            Button(String(localized: "Cancel", table: "LoopInsight", comment: "Insight: cancel"), role: .cancel) {}
+        } message: {
+            Text(confirmation)
+        }
+        .alert(String(localized: "Undo Suggestion?", table: "LoopInsight", comment: "Insight: title of the confirmation before undoing a suggestion from LoopFollow"), isPresented: $confirmsUndo) {
+            Button(String(localized: "Undo", table: "LoopInsight", comment: "Insight: confirm undoing a suggestion"), role: .destructive) { action?.undo() }
+            Button(String(localized: "Cancel", table: "LoopInsight", comment: "Insight: cancel"), role: .cancel) {}
+        } message: {
+            Text(String(format: String(localized: "Loop puts %1$@ %2$@ back to %3$@ %4$@.", table: "LoopInsight", comment: "Insight: undo confirmation (1: setting)(2: hours)(3: value)(4: unit)"), title.lowercased(), hours, value(suggestion.current), unit))
+        }
+    }
+
+    private var hours: String {
+        "\(String(format: "%02d", suggestion.startHour))–\(String(format: "%02d", suggestion.endHour))"
+    }
+
+    private var confirmation: String {
+        var text = "\(title) \(hours): \(value(suggestion.current)) → \(value(suggestion.proposed)) \(unit)"
+        if let setName = action?.setName {
+            text += "\n" + setName
+        }
+        text += "\n\n" + String(localized: "Loop changes the setting after its next loop, within a few minutes, and checks first that it is still what the suggestion was made from. It can be undone afterwards.", table: "LoopInsight", comment: "Insight: what happens when a suggestion is turned on from LoopFollow")
+        return text
+    }
+
+    @ViewBuilder
+    private func actionRow(_ action: Action) -> some View {
+        if let pending = action.pending {
+            Label {
+                Text(pending == "undo"
+                    ? String(localized: "Sent – Loop undoes it within a few minutes", table: "LoopInsight", comment: "Insight: undo sent, waiting for Loop")
+                    : String(localized: "Sent – Loop turns it on within a few minutes", table: "LoopInsight", comment: "Insight: activate sent, waiting for Loop"))
+            } icon: {
+                Image(systemName: "paperplane.fill")
+            }
+            .font(.footnote)
+            .foregroundColor(.secondary)
+        } else if let activatedAt = suggestion.activatedAt {
+            HStack {
+                Label {
+                    Text(String(format: String(localized: "On since %@", table: "LoopInsight", comment: "Insight: a suggestion turned on (1: date and time)"), activatedAt.formatted(date: .abbreviated, time: .shortened)))
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
+                }
+                .font(.footnote)
+                Spacer()
+                Button(String(localized: "Undo", table: "LoopInsight", comment: "Insight: button undoing a suggestion")) { confirmsUndo = true }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        } else if suggestion.isOpen {
+            Button {
+                confirmsActivate = true
+            } label: {
+                Text(String(localized: "Turn On", table: "LoopInsight", comment: "Insight: button turning a suggestion on"))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+        }
+        if let failure = action.failure {
+            Label(failure, systemImage: "exclamationmark.triangle.fill")
+                .font(.footnote)
+                .foregroundColor(.red)
+        }
     }
 
     private var title: String {
@@ -632,11 +729,21 @@ extension LoopInsightView {
         let sets = status.dayProfiles.flatMap { $0.enabled ? $0 : nil }
         if !suggestions.isEmpty {
             Section {
-                ForEach(suggestions, id: \.self) { SuggestionRow(suggestion: $0, setLabel: sets == nil ? nil : ($0.dayKind.map(LoopInsightDayProfiles.name) ?? String(localized: "Both sets", table: "LoopInsight", comment: "Insight: a suggestion for the evening or night, which both day sets share"))) }
+                ForEach(suggestions, id: \.self) { suggestion in
+                    let setLabel = sets == nil ? nil : (suggestion.dayKind.map(LoopInsightDayProfiles.name) ?? String(localized: "Both sets", table: "LoopInsight", comment: "Insight: a suggestion for the evening or night, which both day sets share"))
+                    SuggestionRow(suggestion: suggestion, setLabel: setLabel, action: suggestionAction(suggestion, setName: setLabel))
+                }
             } header: {
                 Text(String(localized: "Suggested Settings", table: "LoopInsight", comment: "Header of the suggested therapy settings changes in the insight tab"))
             } footer: {
-                Text(String(localized: "Found by Loop in the patterns above, not by the AI. Turned on in Loop's insight tab.", table: "LoopInsight", comment: "Insight: where settings suggestions come from and where they are turned on"))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(suggestions.contains { $0.id != nil }
+                        ? String(localized: "Found by Loop in the patterns above, not by the AI. Turned on here or in Loop's insight tab; Loop checks it again first.", table: "LoopInsight", comment: "Insight: where settings suggestions come from, and that they can be turned on from LoopFollow")
+                        : String(localized: "Found by Loop in the patterns above, not by the AI. Turned on in Loop's insight tab.", table: "LoopInsight", comment: "Insight: where settings suggestions come from and where they are turned on"))
+                    if let sendProblem {
+                        Text(sendProblem).foregroundColor(.orange)
+                    }
+                }
             }
         }
         if let dayProfiles = status.dayProfiles {
@@ -855,6 +962,29 @@ extension LoopInsightView {
                 if let kindergarten = sets.kindergarten, let home = sets.home {
                     LoopInsightDayProfilesComparison(kindergarten: kindergarten, home: home, startHour: sets.dayStartHour ?? 6, endHour: sets.dayEndHour ?? 17)
                 }
+                if sets.canEditSets {
+                    ForEach(["kindergarten", "home"], id: \.self) { kind in
+                        if let set = sets.set(kind) {
+                            Button {
+                                editingSet = DaySetTarget(kind: kind, isActive: sets.active == kind, set: set, dayStartHour: sets.dayStartHour ?? 6, dayEndHour: sets.dayEndHour ?? 17)
+                            } label: {
+                                HStack {
+                                    Label(String(format: String(localized: "Change %@", table: "LoopInsight", comment: "Day sets: button opening the editor for one set (1: set name)"), LoopInsightDayProfiles.name(kind)), systemImage: "slider.horizontal.3")
+                                    Spacer()
+                                    if sets.active == kind {
+                                        Text(String(localized: "in use", table: "LoopInsight", comment: "Day sets: next to the button for the set Loop uses now"))
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text(String(localized: "To change one set at a time from here, Loop needs an update.", table: "LoopInsight", comment: "Day sets: this Loop can't take changes to one set"))
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                }
             } else {
                 Text(String(localized: "Loop can keep one set of carb ratio, insulin sensitivity and basal rate for kindergarten days and one for home days. Only 06–17 can differ.", table: "LoopInsight", comment: "Day sets: what they are, when they are off"))
                     .font(.subheadline)
@@ -873,7 +1003,9 @@ extension LoopInsightView {
             Text(String(localized: "Kindergarten and Home Settings", table: "LoopInsight", comment: "Day sets: section header"))
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(String(localized: "Loop changes to the set for the next day at 17:00, by the kindergarten days. From 17:00 both sets are the same. Settings changed from here change the set in use.", table: "LoopInsight", comment: "Day sets: how the set is chosen, and what remote settings change"))
+                Text(sets.canEditSets
+                    ? String(localized: "Loop changes to the set for the next day at 17:00, by the kindergarten days. From 17:00 both sets are the same, so the evening and night are changed in the set in use. Therapy Settings under Remote Control also changes the set in use.", table: "LoopInsight", comment: "Day sets: how the set is chosen, and how the sets are changed from LoopFollow")
+                    : String(localized: "Loop changes to the set for the next day at 17:00, by the kindergarten days. From 17:00 both sets are the same. Settings changed from here change the set in use.", table: "LoopInsight", comment: "Day sets: how the set is chosen, and what remote settings change"))
                 if let sendProblem {
                     Text(sendProblem).foregroundColor(.orange)
                 }
@@ -1005,6 +1137,53 @@ extension LoopInsightView {
                 if let sendProblem {
                     Text(sendProblem).font(.footnote).foregroundColor(.orange)
                 }
+            }
+        }
+    }
+
+    /// «Activate» or «Undo» for a suggestion, when Loop can take it from here.
+    fileprivate func suggestionAction(_ suggestion: LoopInsightSuggestion, setName: String?) -> SuggestionRow.Action? {
+        guard let id = suggestion.id else { return nil }
+        let result = status?.remoteActivation.flatMap { $0.target == id ? $0 : nil }
+        func sentAt(_ action: String) -> Date? { activationSent[action + "-" + id] }
+        // Loop's clock and this phone's may differ a little.
+        func answered(after date: Date) -> Bool { result.map { $0.date > date.addingTimeInterval(-60) } ?? false }
+
+        var pending: String?
+        if let date = sentAt("activate"), suggestion.activatedAt == nil, !suggestion.isDone, !answered(after: date) {
+            pending = "activate"
+        } else if let date = sentAt("undo"), suggestion.activatedAt != nil, !answered(after: date) {
+            pending = "undo"
+        }
+        var failure: String?
+        if let result, !result.ok, Date().timeIntervalSince(result.date) < 3600,
+           sentAt(result.action).map({ answered(after: $0) }) ?? true
+        {
+            failure = result.message ?? String(localized: "Loop didn't change the setting.", table: "LoopInsight", comment: "Insight: Loop turned down a suggestion sent from LoopFollow, without a reason")
+        }
+        return SuggestionRow.Action(
+            setName: setName,
+            pending: pending,
+            failure: failure,
+            activate: { sendActivation("activate", id: id) },
+            undo: { sendActivation("undo", id: id) }
+        )
+    }
+
+    private func sendActivation(_ action: String, id: String) {
+        Task {
+            if await LoopInsightFeedbackSender.send(action: action, target: id) {
+                activationSent[action + "-" + id] = Date()
+                sendProblem = nil
+                // Loop reads it after its next loop, at most every two minutes, and shares the result.
+                for delay in [150, 330] {
+                    try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
+                    await store.refresh(force: true)
+                }
+            } else {
+                sendProblem = Storage.shared.nsWriteAuth.value
+                    ? String(localized: "Couldn't send it to Loop: Nightscout didn't take it. Try again.", table: "LoopInsight", comment: "Insight: sending feedback to Nightscout failed")
+                    : String(localized: "LoopFollow can only read Nightscout, so it can't send this to Loop. Give LoopFollow a token with the careportal role (Settings → Nightscout).", table: "LoopInsight", comment: "Insight: feedback could not be sent, the Nightscout token can't write")
             }
         }
     }

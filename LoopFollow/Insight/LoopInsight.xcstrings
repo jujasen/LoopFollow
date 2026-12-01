@@ -1397,6 +1397,171 @@
           }
         }
       }
+    },
+    "Change %@": {
+      "comment": "Day sets: button opening the editor for one set (1: set name)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endre %@"
+          }
+        }
+      }
+    },
+    "in use": {
+      "comment": "Day sets: next to the button for the set Loop uses now",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "i bruk"
+          }
+        }
+      }
+    },
+    "To change one set at a time from here, Loop needs an update.": {
+      "comment": "Day sets: this Loop can't take changes to one set",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop må oppdateres før settene kan endres hver for seg herfra."
+          }
+        }
+      }
+    },
+    "Loop changes to the set for the next day at 17:00, by the kindergarten days. From 17:00 both sets are the same, so the evening and night are changed in the set in use. Therapy Settings under Remote Control also changes the set in use.": {
+      "comment": "Day sets: how the set is chosen, and how the sets are changed from LoopFollow",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop bytter til settet for neste dag kl. 17, etter barnehagedagene. Fra kl. 17 er begge settene like, så kveld og natt endres i settet som er i bruk. Terapiinnstillinger under Fjernstyring endrer også settet som er i bruk."
+          }
+        }
+      }
+    },
+    "Found by Loop in the patterns above, not by the AI. Turned on here or in Loop's insight tab; Loop checks it again first.": {
+      "comment": "Insight: where settings suggestions come from, and that they can be turned on from LoopFollow",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funnet av Loop i mønstrene over, ikke av AI-en. Slås på her eller i Loops innsiktsfane, og Loop sjekker det på nytt først."
+          }
+        }
+      }
+    },
+    "Loop didn't change the setting.": {
+      "comment": "Insight: Loop turned down a suggestion sent from LoopFollow, without a reason",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop endret ikke innstillingen."
+          }
+        }
+      }
+    },
+    "Turn On Suggestion?": {
+      "comment": "Insight: title of the confirmation before turning a suggestion on from LoopFollow",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivere forslaget?"
+          }
+        }
+      }
+    },
+    "Turn On": {
+      "comment": "Insight: button turning a suggestion on",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiver"
+          }
+        }
+      }
+    },
+    "Undo Suggestion?": {
+      "comment": "Insight: title of the confirmation before undoing a suggestion from LoopFollow",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angre forslaget?"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "comment": "Insight: button undoing a suggestion",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angre"
+          }
+        }
+      }
+    },
+    "Loop puts %1$@ %2$@ back to %3$@ %4$@.": {
+      "comment": "Insight: undo confirmation (1: setting)(2: hours)(3: value)(4: unit)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop setter %1$@ %2$@ tilbake til %3$@ %4$@."
+          }
+        }
+      }
+    },
+    "Loop changes the setting after its next loop, within a few minutes, and checks first that it is still what the suggestion was made from. It can be undone afterwards.": {
+      "comment": "Insight: what happens when a suggestion is turned on from LoopFollow",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop endrer innstillingen etter neste runde, innen noen minutter, og sjekker først at den fortsatt er slik forslaget ble laget fra. Det kan angres etterpå."
+          }
+        }
+      }
+    },
+    "Sent – Loop undoes it within a few minutes": {
+      "comment": "Insight: undo sent, waiting for Loop",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt – Loop angrer innen noen minutter"
+          }
+        }
+      }
+    },
+    "Sent – Loop turns it on within a few minutes": {
+      "comment": "Insight: activate sent, waiting for Loop",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt – Loop tar det i bruk innen noen minutter"
+          }
+        }
+      }
+    },
+    "On since %@": {
+      "comment": "Insight: a suggestion turned on (1: date and time)",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv siden %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

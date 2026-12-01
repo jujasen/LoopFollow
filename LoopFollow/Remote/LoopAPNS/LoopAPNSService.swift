@@ -284,9 +284,13 @@ class LoopAPNSService {
         let expiration = Date(timeIntervalSinceNow: 5 * 60)
 
         let changed = TherapySettingsDraft.changedTitles(in: therapySettings)
-        let alertTitle = changed.count <= 2
+        var alertTitle = changed.count <= 2
             ? changed.joined(separator: " and ")
             : changed.dropLast().joined(separator: ", ") + " and " + (changed.last ?? "")
+        // One of Loop's two day sets: Loop's phone says which.
+        if let daySet = therapySettings["day-set"] as? String {
+            alertTitle += daySet == "home" ? " (home set)" : " (kindergarten set)"
+        }
 
         var finalPayload = [
             "therapy-settings": therapySettings,

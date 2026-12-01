@@ -148,8 +148,15 @@ struct LoopInsightSuggestion: Codable, Hashable {
     /// With a set for kindergarten days and one for home days (Loop from 29 November 2026):
     /// "kindergarten" or "home"; absent for the evening and night, which both sets share.
     var dayKind: String?
+    /// From a Loop of 1 December 2026 or later: the suggestion's name for turning it on or undoing it
+    /// from here (an «Insight Feedback» treatment, action "activate" or "undo", target this id).
+    /// Absent from an older Loop, which can only turn suggestions on in its own insight tab.
+    var id: String?
+    /// When it was turned on, while the setting is still as that left it; then it can be undone.
+    var activatedAt: Date?
 
     var isDone: Bool { state == "done" }
+    var isOpen: Bool { state == nil || state == "open" }
     var isStale: Bool { state == "changed" }
 
     /// More insulin than now: a lower carb ratio or sensitivity, or a higher basal rate.
@@ -247,6 +254,8 @@ struct LoopInsightStatus: Codable, Equatable {
     var profile: LoopInsightProfile?
     /// From a Loop of 29 November 2026 or later.
     var dayProfiles: LoopInsightDayProfiles?
+    /// From a Loop of 1 December 2026 or later: how the last «Activate» or «Undo» sent from here went.
+    var remoteActivation: LoopInsightRemoteActivation?
 
     init(longTerm: LoopInsightLongTerm? = nil, today: LoopInsightToday? = nil, longTermText: LoopInsightText? = nil, todayText: LoopInsightText? = nil, dataUpdatedAt: Date? = nil, lastError: String? = nil) {
         self.longTerm = longTerm
@@ -273,6 +282,7 @@ struct LoopInsightStatus: Codable, Equatable {
         accuracy = try? container.decodeIfPresent(LoopInsightAccuracy.self, forKey: .accuracy)
         profile = try? container.decodeIfPresent(LoopInsightProfile.self, forKey: .profile)
         dayProfiles = try? container.decodeIfPresent(LoopInsightDayProfiles.self, forKey: .dayProfiles)
+        remoteActivation = try? container.decodeIfPresent(LoopInsightRemoteActivation.self, forKey: .remoteActivation)
     }
 }
 
