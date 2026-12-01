@@ -888,7 +888,7 @@ extension LoopInsightView {
             Section {
                 ForEach(kindergarten) { LoopInsightSlotRow(slot: $0) }
             } header: {
-                Text(String(format: String(localized: "Kindergarten Days · %d", table: "LoopInsight", comment: "Insight: header of the meal patterns on kindergarten days (1: days)"), analysis.kindergartenDays))
+                Text(String(format: String(localized: "Kindergarten Days: %1$d of the last %2$d", table: "LoopInsight", comment: "Insight: header of the meal patterns on kindergarten days (1: kindergarten days)(2: days looked at)"), analysis.kindergartenDays, analysis.days))
             } footer: {
                 Text(String(localized: "Each meal is followed until the next one starts. The dots are the last days, oldest first: glucose then, green under 10, orange over 10, red over 13.", table: "LoopInsight", comment: "Insight: how the meal patterns are read"))
             }
@@ -903,7 +903,7 @@ extension LoopInsightView {
                     )
                 }
             } header: {
-                Text(String(format: String(localized: "Home Days · %d", table: "LoopInsight", comment: "Insight: header of the meal patterns on home days (1: days)"), analysis.homeDays))
+                Text(String(format: String(localized: "Home Days: %1$d of the last %2$d", table: "LoopInsight", comment: "Insight: header of the meal patterns on home days (1: home days)(2: days looked at)"), analysis.homeDays, analysis.days))
             }
         }
         Section {
