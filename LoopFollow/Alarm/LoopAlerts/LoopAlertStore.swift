@@ -83,6 +83,10 @@ final class LoopAlertStore: ObservableObject {
         if !ackQueue.isEmpty {
             Task { await flushAcks() }
         }
+        // Opening the app shows Loop's state as it is now, also a confirmation made on another phone.
+        if settings.isOn {
+            Task { await refresh(force: true) }
+        }
         Task {
             let before = criticalAlerts
             await refreshCriticalAlerts()
