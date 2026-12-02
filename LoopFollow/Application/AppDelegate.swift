@@ -53,6 +53,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         AlarmManager.registerNotificationCategories()
 
         UNUserNotificationCenter.current().delegate = self
+        // Loop's alerts: the store watches for becoming active, to resend unsent confirmations and
+        // keep the alarm permission in step.
+        _ = LoopAlertStore.shared
 
         WatchSessionManager.shared.activate()
 
@@ -139,6 +142,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         let userInfoKeys = userInfo.keys.compactMap { $0 as? String }.sorted()
         LogManager.shared.log(category: .apns, message: "Received remote notification: keys=\(userInfoKeys)")
         RemoteCommandTracker.shared.handleNotification(userInfo: userInfo)
+
+        // An alert from Loop (content-available on every one): firing on Alarm rings the alarm,
+        // someone saw it or it is over stops it. The banner and its melody come from the push.
+        if let push = LoopAlertPush(userInfo: userInfo) {
+            Task { @MainActor in
+                await LoopAlertStore.shared.handleIncoming(push)
+                LoopAlertStore.shared.didReceive(push)
+                completionHandler(.newData)
+            }
+            return
+        }
 
         // Check if this is a response notification from Loop or Trio
         if let aps = userInfo["aps"] as? [String: Any] {
@@ -316,11 +330,18 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             message: "Will present notification: keys=\(userInfoKeys), interruption=\(content.interruptionLevel.rawValue), title=\(content.title.isEmpty ? "empty" : "set"), body=\(content.body.isEmpty ? "empty" : "set")"
         )
 
-        // An alert from Loop: a banner with its sound while firing; Loop's quiet updates (seen by
-        // someone else, over) only replace it in the list.
+        // An alert from Loop: a banner with its melody while firing (the alarm plays it instead
+        // when one rings); Loop's quiet updates (seen by someone else, over) only replace it in the list.
         if let push = LoopAlertPush(userInfo: content.userInfo) {
-            MainActor.assumeIsolated { LoopAlertStore.shared.didReceive(push) }
-            completionHandler(push.state == .firing ? [.banner, .sound, .list] : [.list])
+            Task { @MainActor in
+                let rings = await LoopAlertStore.shared.handleIncoming(push)
+                LoopAlertStore.shared.didReceive(push)
+                if push.state == .firing {
+                    completionHandler(rings ? [.banner, .list] : [.banner, .sound, .list])
+                } else {
+                    completionHandler([.list])
+                }
+            }
             return
         }
 

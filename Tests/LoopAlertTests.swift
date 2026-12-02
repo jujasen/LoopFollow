@@ -54,35 +54,128 @@ struct LoopAlertTests {
     @Test func subscriptionDocument() throws {
         var settings = LoopAlertSettings()
         settings.installID = "install-1"
-        settings.setDelivery(LoopAlertDelivery(receive: false, sound: .never), for: .high)
-        let doc = LoopAlertNightscout.subscription(settings: settings, person: "Julia", push: "BLOB", now: Self.now)
+        settings.setDelivery(LoopAlertDelivery(day: .off, night: .off), for: .high)
+        settings.setDelivery(LoopAlertDelivery(day: .sound, night: .silent), for: .notLooping)
+        let doc = LoopAlertNightscout.subscription(settings: settings, person: "Julia", push: "BLOB", now: Self.now, alarmReady: true)
         #expect(doc["_id"] as? String == LoopAlertNightscout.subscriptionID(installID: "install-1"))
         #expect(doc["type"] as? String == "loopAlertSubscription")
-        #expect(doc["version"] as? Int == 1)
+        #expect(doc["version"] as? Int == 2)
         #expect(doc["person"] as? String == "Julia")
         #expect(doc["created_at"] as? String == "2026-01-01T00:00:00.000Z")
         #expect(doc["updatedAt"] as? String == Self.iso(Self.now))
         #expect(doc["push"] as? String == "BLOB")
+        #expect(doc["alarmReady"] as? Bool == true)
         #expect(doc["name"] == nil && doc["carbs"] == nil)
         let night = try #require(doc["night"] as? [String: Int])
         #expect(night == ["start": 1320, "end": 420])
         let delivery = try #require(doc["delivery"] as? [String: [String: Any]])
-        #expect(Set(delivery.keys) == ["urgentLow", "low", "high", "notLooping", "pumpFailure"])
+        #expect(Set(delivery.keys) == ["urgentLow", "low", "fallingFast", "high", "notLooping", "pumpFailure"])
+        // v2 levels and the v1 fields for an older Loop.
+        #expect(delivery["high"]?["day"] as? String == "off")
+        #expect(delivery["high"]?["night"] as? String == "off")
         #expect(delivery["high"]?["receive"] as? Bool == false)
         #expect(delivery["high"]?["sound"] as? String == "never")
+        #expect(delivery["urgentLow"]?["day"] as? String == "alarm")
+        #expect(delivery["urgentLow"]?["night"] as? String == "alarm")
+        #expect(delivery["urgentLow"]?["receive"] as? Bool == true)
         #expect(delivery["urgentLow"]?["sound"] as? String == "always")
+        #expect(delivery["notLooping"]?["sound"] as? String == "day")
+        #expect(delivery["fallingFast"]?["day"] as? String == "sound")
         // Valid JSON for Nightscout.
         _ = try JSONSerialization.data(withJSONObject: doc)
+        let notReady = LoopAlertNightscout.subscription(settings: settings, person: "Julia", push: "BLOB", now: Self.now)
+        #expect(notReady["alarmReady"] as? Bool == false)
     }
 
     @Test func followerDefaults() {
         let settings = LoopAlertSettings()
-        #expect(settings.delivery(for: .urgentLow) == LoopAlertDelivery(receive: true, sound: .always))
-        #expect(settings.delivery(for: .low).sound == .always)
-        #expect(settings.delivery(for: .high).sound == .day)
-        #expect(settings.delivery(for: .notLooping).sound == .always)
-        #expect(settings.delivery(for: .pumpFailure).sound == .always)
+        #expect(settings.delivery(for: .urgentLow) == LoopAlertDelivery(day: .alarm, night: .alarm))
+        #expect(settings.delivery(for: .low) == LoopAlertDelivery(day: .alarm, night: .alarm))
+        #expect(settings.delivery(for: .fallingFast) == LoopAlertDelivery(day: .sound, night: .sound))
+        #expect(settings.delivery(for: .high) == LoopAlertDelivery(day: .sound, night: .silent))
+        #expect(settings.delivery(for: .notLooping) == LoopAlertDelivery(day: .sound, night: .sound))
+        #expect(settings.delivery(for: .pumpFailure) == LoopAlertDelivery(day: .sound, night: .sound))
         #expect(settings.isOn == false)
+        #expect(settings.noDataDelivery == LoopAlertDelivery(day: .sound, night: .sound))
+    }
+
+    // MARK: Levels
+
+    @Test func levelsWriteTheV1Fields() {
+        func legacy(_ day: LoopAlertLevel, _ night: LoopAlertLevel) -> (Bool, LoopAlertSound) {
+            let value = LoopAlertDelivery(day: day, night: night)
+            return (value.legacyReceive, value.legacySound)
+        }
+        #expect(legacy(.alarm, .alarm) == (true, .always))
+        #expect(legacy(.alarm, .sound) == (true, .always))
+        #expect(legacy(.sound, .silent) == (true, .day))
+        #expect(legacy(.alarm, .off) == (true, .day))
+        #expect(legacy(.silent, .sound) == (true, .never))
+        #expect(legacy(.silent, .silent) == (true, .never))
+        #expect(legacy(.off, .silent) == (true, .never))
+        #expect(legacy(.off, .off) == (false, .never))
+    }
+
+    @Test func v1FieldsReadAsLevels() {
+        #expect(LoopAlertDelivery.legacy(receive: false, sound: .always, kind: .high) == LoopAlertDelivery(day: .off, night: .off))
+        #expect(LoopAlertDelivery.legacy(receive: true, sound: .always, kind: .high) == LoopAlertDelivery(day: .sound, night: .sound))
+        #expect(LoopAlertDelivery.legacy(receive: true, sound: .day, kind: .notLooping) == LoopAlertDelivery(day: .sound, night: .silent))
+        #expect(LoopAlertDelivery.legacy(receive: true, sound: .never, kind: .pumpFailure) == LoopAlertDelivery(day: .silent, night: .silent))
+        // Lows dominate: sound becomes alarm, silent stays silent.
+        #expect(LoopAlertDelivery.legacy(receive: true, sound: .always, kind: .urgentLow) == LoopAlertDelivery(day: .alarm, night: .alarm))
+        #expect(LoopAlertDelivery.legacy(receive: true, sound: .day, kind: .low) == LoopAlertDelivery(day: .alarm, night: .silent))
+        #expect(LoopAlertDelivery.legacy(receive: true, sound: .never, kind: .low) == LoopAlertDelivery(day: .silent, night: .silent))
+        #expect(LoopAlertDelivery.legacy(receive: false, sound: .always, kind: .low) == LoopAlertDelivery(day: .off, night: .off))
+        // day/night win over the old fields when present; nothing readable is nil.
+        #expect(LoopAlertDelivery.read(["day": "silent", "night": "alarm", "receive": false, "sound": "never"], kind: .high) == LoopAlertDelivery(day: .silent, night: .alarm))
+        #expect(LoopAlertDelivery.read(["receive": true, "sound": "always"], kind: .low) == LoopAlertDelivery(day: .alarm, night: .alarm))
+        #expect(LoopAlertDelivery.read(["day": "loud", "night": "sound", "sound": "day"], kind: .high) == LoopAlertDelivery(day: .sound, night: .silent))
+        #expect(LoopAlertDelivery.read([:], kind: .high) == nil)
+    }
+
+    @Test func storedV1SettingsMigrate() throws {
+        let json = #"""
+        {"isOn":true,"person":"Julia","noDataSound":"day","delivery":{
+          "urgentLow":{"receive":true,"sound":"always"},
+          "low":{"receive":true,"sound":"day"},
+          "high":{"receive":false,"sound":"day"},
+          "notLooping":{"receive":true,"sound":"never"},
+          "pumpFailure":{"receive":true,"sound":"always"},
+          "somethingNew":{"day":"alarm","night":"alarm"}}}
+        """#
+        let decoded = try JSONDecoder().decode(LoopAlertSettings.self, from: Data(json.utf8))
+        #expect(decoded.delivery(for: .urgentLow) == LoopAlertDelivery(day: .alarm, night: .alarm))
+        #expect(decoded.delivery(for: .low) == LoopAlertDelivery(day: .alarm, night: .silent))
+        #expect(decoded.delivery(for: .high) == LoopAlertDelivery(day: .off, night: .off))
+        #expect(decoded.delivery(for: .notLooping) == LoopAlertDelivery(day: .silent, night: .silent))
+        #expect(decoded.delivery(for: .pumpFailure) == LoopAlertDelivery(day: .sound, night: .sound))
+        // A kind the old settings didn't have gets its default.
+        #expect(decoded.delivery(for: .fallingFast) == .followerDefault(.fallingFast))
+        #expect(decoded.noDataDelivery == LoopAlertDelivery(day: .sound, night: .silent))
+        #expect(decoded.usesAlarm)
+
+        // Written back as v2 and read again unchanged.
+        let again = try JSONDecoder().decode(LoopAlertSettings.self, from: JSONEncoder().encode(decoded))
+        #expect(again == decoded)
+    }
+
+    @Test func levelFollowsTheNight() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Oslo")!
+        let noon = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 12))!
+        let midnight = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 23, minute: 30))!
+        let settings = LoopAlertSettings()
+        #expect(settings.level(for: .high, at: noon, calendar: calendar) == .sound)
+        #expect(settings.level(for: .high, at: midnight, calendar: calendar) == .silent)
+        #expect(settings.level(for: .urgentLow, at: midnight, calendar: calendar) == .alarm)
+    }
+
+    @Test func noDataLevelsKeepTheOldField() {
+        var settings = LoopAlertSettings()
+        settings.setNoData(LoopAlertDelivery(day: .sound, night: .silent))
+        #expect(settings.noDataSound == .day)
+        settings.setNoData(LoopAlertDelivery(day: .silent, night: .silent))
+        #expect(settings.noDataSound == .never)
     }
 
     @Test func fingerprintChangesWithWhatLoopNeeds() {
@@ -93,6 +186,10 @@ struct LoopAlertTests {
         #expect(base != LoopAlertNightscout.fingerprint(settings: settings, person: "K", info: info))
         let newToken = ReturnNotificationInfo(productionEnvironment: true, deviceToken: "z", bundleId: "b", teamId: "c", keyId: "d", apnsKey: "e")
         #expect(base != LoopAlertNightscout.fingerprint(settings: settings, person: "J", info: newToken))
+        #expect(base != LoopAlertNightscout.fingerprint(settings: settings, person: "J", info: info, alarmReady: true))
+        var levels = settings
+        levels.setDelivery(LoopAlertDelivery(day: .alarm, night: .silent), for: .fallingFast)
+        #expect(base != LoopAlertNightscout.fingerprint(settings: levels, person: "J", info: info))
         settings.night.start = 21 * 60
         #expect(base != LoopAlertNightscout.fingerprint(settings: settings, person: "J", info: info))
     }
@@ -102,7 +199,7 @@ struct LoopAlertTests {
         #expect(decoded.isOn)
         #expect(decoded.person == "Julia")
         #expect(decoded.noDataMinutes == 20)
-        #expect(decoded.delivery(for: .high).sound == .day)
+        #expect(decoded.delivery(for: .high) == LoopAlertDelivery(day: .sound, night: .silent))
     }
 
     @Test func alertDocumentsAreNeverFoods() {
@@ -111,6 +208,8 @@ struct LoopAlertTests {
         #expect(!LoopAlertNightscout.isAlertDocument(["type": "food", "name": "Brød"]))
         #expect(FavoriteFoodSyncDocument.parse(["_id": "a1e75b000000000000000000", "type": "loopAlertSubscription", "person": "Julia"]) == nil)
         #expect(FavoriteFoodSyncDocument.parse(["_id": LoopAlertNightscout.stateID, "type": "loopAlertState", "name": "x", "carbs": 1]) == nil)
+        #expect(LoopAlertNightscout.isAlertDocument(["type": "loopSettingsHistory"]))
+        #expect(FavoriteFoodSyncDocument.parse(["_id": LoopSettingsHistory.documentID, "type": "loopSettingsHistory", "name": "x", "carbs": 1]) == nil)
     }
 
     // MARK: Messages
@@ -143,6 +242,65 @@ struct LoopAlertTests {
         var never = LoopAlertRule.default(.high)
         never.repeat = 0
         #expect(never.clamped().repeat == 0)
+    }
+
+    // MARK: Falling fast
+
+    @Test func fallingFastDefaultsAndClamping() {
+        let rule = LoopAlertRule.default(.fallingFast)
+        #expect(rule.isOn && rule.threshold == 180 && rule.rate == 3 && rule.delay == 0 && rule.repeat == 0 && rule.quiet == 60)
+        #expect(rule.clamped() == rule)
+        var wild = rule
+        wild.threshold = 40
+        wild.rate = 9
+        wild.delay = 30
+        wild.repeat = 2
+        wild.quiet = 1000
+        let clamped = wild.clamped()
+        #expect(clamped.threshold == 100)
+        #expect(clamped.rate == 4)
+        #expect(clamped.delay == 0)
+        #expect(clamped.repeat == 5)
+        #expect(clamped.quiet == 240)
+        wild.threshold = 999
+        wild.rate = 0.5
+        wild.repeat = 0
+        #expect(wild.clamped().threshold == 400)
+        #expect(wild.clamped().rate == 1.5)
+        #expect(wild.clamped().repeat == 0)
+        var noRate = rule
+        noRate.rate = nil
+        #expect(noRate.clamped().rate == 3)
+        // Only falling fast carries a rate.
+        #expect(rule.json["rate"] as? Double == 3)
+        #expect(LoopAlertRule.default(.low).json["rate"] == nil)
+    }
+
+    @Test func rulesDecodeOneByOne() {
+        let raw: [Any] = [
+            ["kind": "fallingFast", "isOn": true, "threshold": 400, "rate": 2.5, "delay": 0, "repeat": 0, "quiet": 30],
+            ["kind": "risingFast", "isOn": true, "threshold": 200],
+            "broken",
+            ["kind": "low", "isOn": "yes", "threshold": "75", "quiet": NSNull()],
+        ]
+        let rules = LoopAlertRule.list(raw)
+        #expect(rules.map(\.kind) == [.fallingFast, .low])
+        #expect(rules[0].rate == 2.5)
+        #expect(rules[0].threshold == 400)
+        #expect(rules[0].quiet == 30)
+        // Odd fields take the defaults, the rule stays.
+        #expect(rules[1].isOn == true)
+        #expect(rules[1].threshold == 75)
+        #expect(rules[1].quiet == LoopAlertRule.default(.low).quiet)
+        #expect(LoopAlertRule.list(nil).isEmpty)
+    }
+
+    @Test func kindOrder() {
+        #expect(LoopAlertKind.allCases == [.urgentLow, .low, .fallingFast, .high, .notLooping, .pumpFailure])
+        #expect(LoopAlertKind.severityOrder == [.urgentLow, .pumpFailure, .low, .fallingFast, .notLooping, .high])
+        #expect(LoopAlertKind.fallingFast.melody == "loop-falling.caf")
+        #expect(LoopAlertKind.pumpFailure.melody == "loop-attention.caf")
+        #expect(LoopAlertKind.allCases.allSatisfy { Bundle.main.url(forResource: $0.melody, withExtension: nil) != nil })
     }
 
     // MARK: Loop's state
@@ -178,7 +336,9 @@ struct LoopAlertTests {
     @Test func stateDecodes() throws {
         let state = try #require(LoopAlertState(document: Self.stateDocument()))
         #expect(state.enabled)
-        #expect(state.rules.count == 5)
+        #expect(state.rules.count == 6)
+        #expect(state.knownKinds == [.urgentLow, .low, .high])
+        #expect(state.rule(.fallingFast) == .default(.fallingFast))
         #expect(state.rule(.low).threshold == 72)
         #expect(state.rule(.low).delay == 10)
         #expect(state.rule(.high).isOn == false)
@@ -241,8 +401,86 @@ struct LoopAlertTests {
         let seen = LoopAlertPush(userInfo: ["loopAlert": ["id": "low-1", "kind": "low", "state": "acknowledged", "by": "Julia"]])
         #expect(seen?.state == .acknowledged)
         #expect(seen?.by == "Julia")
+        #expect(push?.level == nil)
+        #expect(push?.title == "Lavt: 3,6")
+        #expect(push?.wantsAlarm == false)
         #expect(LoopAlertPush(userInfo: ["aps": [:]]) == nil)
         #expect(LoopAlertPush(userInfo: ["loopAlert": ["id": "x", "state": "weird"]]) == nil)
+    }
+
+    @Test func pushWithLevel() throws {
+        let userInfo: [AnyHashable: Any] = [
+            "aps": ["alert": ["title": "x", "body": "y"], "sound": "loop-low.caf", "content-available": 1],
+            "loopAlert": ["id": "low-1", "kind": "low", "state": "firing", "level": "alarm", "title": "Lavt: 3,6 mmol/L", "body": "Synker"],
+        ]
+        let push = try #require(LoopAlertPush(userInfo: userInfo))
+        #expect(push.level == .alarm)
+        #expect(push.title == "Lavt: 3,6 mmol/L")
+        #expect(push.body == "Synker")
+        #expect(push.alertKind == .low)
+        #expect(push.wantsAlarm)
+        let sound = LoopAlertPush(userInfo: ["loopAlert": ["id": "h", "kind": "high", "state": "firing", "level": "sound"]])
+        #expect(sound?.level == .sound)
+        #expect(sound?.wantsAlarm == false)
+        let seen = LoopAlertPush(userInfo: ["loopAlert": ["id": "low-1", "kind": "low", "state": "acknowledged", "level": "alarm"]])
+        #expect(seen?.wantsAlarm == false)
+        let odd = LoopAlertPush(userInfo: ["loopAlert": ["id": "x", "kind": "low", "state": "firing", "level": "deafening"]])
+        #expect(odd != nil && odd?.level == nil)
+    }
+
+    @Test func alarmIDIsStablePerKind() {
+        #expect(LoopAlertAlarms.alarmID(kind: "low") == LoopAlertAlarms.alarmID(kind: "low"))
+        #expect(LoopAlertAlarms.alarmID(kind: "low") != LoopAlertAlarms.alarmID(kind: "urgentLow"))
+    }
+
+    // MARK: Confirmations
+
+    @Test func ackQueueKeepsOnePerEpisodeAndDropsOld() throws {
+        var queue = LoopAlertAckQueue()
+        let tap = LoopAlertPendingAck(alertID: "low-1", kind: "low", by: "Julia", at: Self.now)
+        queue.add(tap)
+        queue.add(LoopAlertPendingAck(alertID: "low-1", kind: "low", by: "Julia", at: Self.now.addingTimeInterval(30)))
+        queue.add(LoopAlertPendingAck(alertID: "high-1", kind: "high", by: "Julia", at: Self.now.addingTimeInterval(60)))
+        #expect(queue.items.count == 2)
+        #expect(queue.items[0].at == Self.now) // the first tap's time stays
+        #expect(queue.contains(alertID: "high-1"))
+
+        // Survives a relaunch.
+        let restored = try JSONDecoder().decode(LoopAlertAckQueue.self, from: JSONEncoder().encode(queue))
+        #expect(restored == queue)
+
+        queue.prune(now: Self.now.addingTimeInterval(3600))
+        #expect(queue.items.count == 2)
+        queue.prune(now: Self.now.addingTimeInterval(6 * 3600 + 30))
+        #expect(queue.items.map(\.alertID) == ["high-1"])
+        queue.remove(alertID: "high-1")
+        #expect(queue.isEmpty)
+
+        // The ack carries the tap's time.
+        let ack = LoopAlertNightscout.ack(alertID: tap.alertID, kind: tap.kind, by: tap.by, now: tap.at)
+        #expect(ack["created_at"] as? String == Self.iso(Self.now))
+    }
+
+    @Test func localConfirmationText() throws {
+        let state = try #require(LoopAlertState(document: Self.stateDocument()))
+        let notLooping = try #require(state.episodes.first { $0.kind == .notLooping })
+        let text = LoopAlertEpisodeRow.detail(notLooping, localAck: Self.now, now: Self.now)
+        #expect(text == String(format: LoopAlertText.confirmedHere, LoopAlertFormat.time(Self.now)))
+        // Loop's own confirmation wins once it is there.
+        let low = try #require(state.openEpisode)
+        #expect(LoopAlertEpisodeRow.detail(low, localAck: Self.now, now: Self.now).contains("Julia"))
+    }
+
+    @Test func summaries() {
+        #expect(LoopAlertFormat.deliverySummary(LoopAlertDelivery(day: .off, night: .off)) == LoopAlertText.offOnThisPhone)
+        #expect(LoopAlertFormat.deliverySummary(LoopAlertDelivery(day: .alarm, night: .alarm)) == String(format: LoopAlertText.dayAndNight, LoopAlertText.levelAlarm))
+        var off = LoopAlertRule.default(.high)
+        off.isOn = false
+        #expect(LoopAlertFormat.kindSummary(rule: off, delivery: .followerDefault(.high)) == LoopAlertText.offInLoop)
+        #expect(LoopAlertFormat.kindSummary(rule: .default(.urgentLow), delivery: LoopAlertDelivery(day: .off, night: .off)) == LoopAlertText.offOnThisPhone)
+        let urgent = LoopAlertFormat.kindSummary(rule: .default(.urgentLow), delivery: .followerDefault(.urgentLow))
+        #expect(urgent.hasPrefix("< "))
+        #expect(urgent.contains(LoopAlertText.levelAlarm))
     }
 
     // MARK: Night window

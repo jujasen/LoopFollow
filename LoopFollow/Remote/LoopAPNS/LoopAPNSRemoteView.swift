@@ -94,6 +94,14 @@ struct LoopAPNSRemoteView: View {
                             subtitle: String(localized: "Basal, carb ratio, sensitivity, target", table: "RemoteControl")
                         )
                     }
+                    NavigationLink(destination: LoopSettingsHistoryView()) {
+                        RemoteHubRow(
+                            systemImage: "clock.arrow.circlepath",
+                            tint: .gray,
+                            title: SettingsHistoryText.title,
+                            subtitle: SettingsHistoryText.linkSubtitle
+                        )
+                    }
                     // Walter's Loop has no profile patch, so the row only appears for a Loop that reports it.
                     if loopRemoteCommands.value.contains(LoopProfile.switchCommand) {
                         NavigationLink(destination: LoopProfilesView()) {

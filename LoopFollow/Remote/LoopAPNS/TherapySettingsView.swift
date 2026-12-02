@@ -104,6 +104,9 @@ struct TherapySettingsView: View {
                         Text(headerText)
                             .font(.footnote)
                             .foregroundColor(.secondary)
+                        NavigationLink(destination: LoopSettingsHistoryView()) {
+                            Label(SettingsHistoryText.title, systemImage: "clock.arrow.circlepath")
+                        }
                     }
                     if daySet != nil {
                         scheduleSection(.carbRatio)

@@ -181,42 +181,6 @@
         }
       }
     },
-    "Sound always": {
-      "comment": "Sound choice",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lyd alltid"
-          }
-        }
-      }
-    },
-    "Day only": {
-      "comment": "Sound choice: sound outside the night window",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bare dag"
-          }
-        }
-      }
-    },
-    "No sound": {
-      "comment": "Sound choice",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uten lyd"
-          }
-        }
-      }
-    },
     "Alerts from Loop": {
       "comment": "Screen title",
       "extractionState": "manual",
@@ -289,42 +253,6 @@
         }
       }
     },
-    "These rules decide when Loop alerts, for everyone who follows. Changes are sent to Loop.": {
-      "comment": "Above the shared rules",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disse reglene bestemmer når Loop varsler, for alle som følger. Endringer sendes til Loop."
-          }
-        }
-      }
-    },
-    "This phone": {
-      "comment": "Section",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Denne telefonen"
-          }
-        }
-      }
-    },
-    "What this phone gets. Everything comes as a time-sensitive notification, with or without sound.": {
-      "comment": "Section footer",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hva denne telefonen får. Alt kommer som tidssensitive varsler, med eller uten lyd."
-          }
-        }
-      }
-    },
     "Night": {
       "comment": "Section",
       "extractionState": "manual",
@@ -393,30 +321,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Etter"
-          }
-        }
-      }
-    },
-    "LoopFollow checks this itself, because Loop can't alert when Walter's phone is off or without network.": {
-      "comment": "Section footer",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dette sjekker LoopFollow selv, fordi Loop ikke kan varsle når Walters telefon er slått av eller uten nett."
-          }
-        }
-      }
-    },
-    "Rules (the same for everyone)": {
-      "comment": "Section",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Regler (like for alle)"
           }
         }
       }
@@ -765,6 +669,534 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kunne ikke lese Nightscout: %@"
+          }
+        }
+      }
+    },
+    "Falling fast": {
+      "comment": "Alert kind",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synker raskt"
+          }
+        }
+      }
+    },
+    "Alarm": {
+      "comment": "Section about AlarmKit permission",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm"
+          }
+        }
+      }
+    },
+    "Silent": {
+      "comment": "Delivery level",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uten lyd"
+          }
+        }
+      }
+    },
+    "Off": {
+      "comment": "Delivery level",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av"
+          }
+        }
+      }
+    },
+    "Plays the melody until someone taps, also when the phone is on silent or in Focus.": {
+      "comment": "Delivery level description: alarm",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiller melodien til noen trykker, også når telefonen er på lydløs eller i fokus."
+          }
+        }
+      }
+    },
+    "Notification with the melody. Silent when the phone is on silent.": {
+      "comment": "Delivery level description: sound",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsel med melodi. Stille når telefonen er på lydløs."
+          }
+        }
+      }
+    },
+    "Notification without sound.": {
+      "comment": "Delivery level description: silent",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsel uten lyd."
+          }
+        }
+      }
+    },
+    "No notification on this phone.": {
+      "comment": "Delivery level description: off",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen varsel på denne telefonen."
+          }
+        }
+      }
+    },
+    "Day (%@)": {
+      "comment": "Section: level by day (1: time span, e.g. 07:00–22:00)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dag (%@)"
+          }
+        }
+      }
+    },
+    "Night (%@)": {
+      "comment": "Section: level by night (1: time span)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natt (%@)"
+          }
+        }
+      }
+    },
+    "On this phone": {
+      "comment": "Header above the day and night levels",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På denne telefonen"
+          }
+        }
+      }
+    },
+    "Only this phone. The others choose for themselves.": {
+      "comment": "Footer under the day and night levels",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gjelder bare denne telefonen. De andre velger selv."
+          }
+        }
+      }
+    },
+    "Rule for everyone": {
+      "comment": "Section: the shared rule of one kind",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regel for alle"
+          }
+        }
+      }
+    },
+    "The rule decides when Loop alerts, for everyone who follows. It is sent to Loop when you save.": {
+      "comment": "Footer under the shared rule",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regelen bestemmer når Loop varsler, for alle som følger. Den sendes til Loop når du lagrer."
+          }
+        }
+      }
+    },
+    "Off on this phone": {
+      "comment": "Kind summary: this phone gets nothing",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av på denne telefonen"
+          }
+        }
+      }
+    },
+    "Off in Loop": {
+      "comment": "Kind summary: the shared rule is off",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av i Loop"
+          }
+        }
+      }
+    },
+    "%@ day and night": {
+      "comment": "Kind summary: same level by day and night (1: level)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dag og natt"
+          }
+        }
+      }
+    },
+    "%1$@ by day, %2$@ at night": {
+      "comment": "Kind summary (1: level by day, 2: level at night)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ om dagen, %2$@ om natten"
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "comment": "Section with one row per kind",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsler"
+          }
+        }
+      }
+    },
+    "Tap an alert to choose what this phone gets by day and at night, and to change the rule for everyone.": {
+      "comment": "Footer under the list of kinds",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trykk på et varsel for å velge hva denne telefonen får om dagen og om natten, og for å endre regelen for alle."
+          }
+        }
+      }
+    },
+    "Day and night above follow this window, on this phone.": {
+      "comment": "Footer under the night window",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dag og natt i varslene følger dette tidsrommet, på denne telefonen."
+          }
+        }
+      }
+    },
+    "Falling %@": {
+      "comment": "Falling fast summary (1: rate per minute)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faller %@"
+          }
+        }
+      }
+    },
+    "At Any Level": {
+      "comment": "Falling fast: no glucose limit",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alltid"
+          }
+        }
+      }
+    },
+    "below %@": {
+      "comment": "Falling fast summary: glucose limit (1: glucose)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "under %@"
+          }
+        }
+      }
+    },
+    "Falls by": {
+      "comment": "Falling fast: rate picker",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faller med"
+          }
+        }
+      }
+    },
+    "Only below": {
+      "comment": "Falling fast: glucose limit",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bare under"
+          }
+        }
+      }
+    },
+    "%@/min": {
+      "comment": "A rate per minute (1: glucose with unit)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@/min"
+          }
+        }
+      }
+    },
+    "Loop alerts when glucose has fallen this fast over the last 15 minutes. It stays quiet while a low alert is open.": {
+      "comment": "Falling fast rule footer",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop varsler når blodsukkeret har falt så raskt de siste 15 minuttene. Varselet er stille mens et lavt-varsel er åpent."
+          }
+        }
+      }
+    },
+    "This Loop doesn't know this alert yet. Update Loop to use it.": {
+      "comment": "A kind Loop's document has no rule for",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne Loop-versjonen kjenner ikke dette varselet ennå. Oppdater Loop for å bruke det."
+          }
+        }
+      }
+    },
+    "Alarm is allowed": {
+      "comment": "AlarmKit authorized",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm er tillatt"
+          }
+        }
+      }
+    },
+    "Allow Alarm": {
+      "comment": "Button asking for AlarmKit permission",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tillat alarm"
+          }
+        }
+      }
+    },
+    "Alarm is turned off for LoopFollow.": {
+      "comment": "AlarmKit denied",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm er slått av for LoopFollow."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "comment": "Button opening iOS settings",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åpne Innstillinger"
+          }
+        }
+      }
+    },
+    "Alarm needs iOS 26 or later.": {
+      "comment": "AlarmKit not available",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm krever iOS 26 eller nyere."
+          }
+        }
+      }
+    },
+    "Without alarm, an alert on Alarm comes as a notification with the melody, which is silent when the phone is on silent.": {
+      "comment": "Footer under the alarm permission",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uten alarm kommer et varsel som står på Alarm som et varsel med melodi, og det er stille når telefonen er på lydløs."
+          }
+        }
+      }
+    },
+    "LoopFollow checks this itself, because Loop can't alert when Walter's phone is off or without network. It comes as a notification, with or without sound.": {
+      "comment": "No-data section footer",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dette sjekker LoopFollow selv, fordi Loop ikke kan varsle når Walters telefon er slått av eller uten nett. Det kommer som et varsel, med eller uten lyd."
+          }
+        }
+      }
+    },
+    "Confirm": {
+      "comment": "Button on the Home card: confirm the alert",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekreft"
+          }
+        }
+      }
+    },
+    "You confirmed %@. Loop is told at its next run.": {
+      "comment": "Card: confirmed on this phone, not yet in Loop's state (1: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bekreftet %@. Loop får beskjed ved neste runde."
+          }
+        }
+      }
+    },
+    "Confirmations not sent yet: %d. LoopFollow keeps trying.": {
+      "comment": "Status (1: count)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekreftelser som ikke er sendt ennå: %d. LoopFollow prøver igjen."
+          }
+        }
+      }
+    },
+    "Open": {
+      "comment": "Alarm button: opens LoopFollow and confirms",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åpne"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "comment": "Alarm button: silences the alarm",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp"
+          }
+        }
+      }
+    },
+    "Confirm Loop Alert": {
+      "comment": "App intent title",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekreft varsel fra Loop"
+          }
+        }
+      }
+    },
+    "Alert": {
+      "comment": "App intent parameter",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsel"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "comment": "App intent parameter",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
           }
         }
       }

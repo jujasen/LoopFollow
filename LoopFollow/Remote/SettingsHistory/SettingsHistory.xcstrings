@@ -1,0 +1,750 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Change History": {
+      "comment": "Screen title: history of therapy settings changes",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endringshistorikk"
+          }
+        }
+      }
+    },
+    "Change": {
+      "comment": "Screen title: one change",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endring"
+          }
+        }
+      }
+    },
+    "No changes yet. Loop lists every change to the therapy settings here from now on.": {
+      "comment": "Empty history",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen endringer ennå. Loop viser hver endring i behandlingsinnstillingene her fra nå av."
+          }
+        }
+      }
+    },
+    "Loop has no change history in Nightscout yet. It needs a newer Loop build.": {
+      "comment": "No history document",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop har ikke lagt endringshistorikk i Nightscout ennå. Det trenger et nyere Loop-bygg."
+          }
+        }
+      }
+    },
+    "Reading Nightscout …": {
+      "comment": "Loading",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leser Nightscout …"
+          }
+        }
+      }
+    },
+    "Changes made in Loop and from LoopFollow, newest first. Loop keeps the last 60 changes, at most 90 days.": {
+      "comment": "Under the list",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endringer gjort i Loop og fra LoopFollow, nyeste først. Loop tar vare på de siste 60 endringene, høyst 90 dager."
+          }
+        }
+      }
+    },
+    "and %d more": {
+      "comment": "Row: more change lines than shown (1: count)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "og %d til"
+          }
+        }
+      }
+    },
+    "This change is no longer in Loop's history.": {
+      "comment": "Detail: entry gone",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne endringen er ikke lenger i historikken til Loop."
+          }
+        }
+      }
+    },
+    "When": {
+      "comment": "Detail label",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når"
+          }
+        }
+      }
+    },
+    "Made": {
+      "comment": "Detail label: where the change was made",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gjort"
+          }
+        }
+      }
+    },
+    "By": {
+      "comment": "Detail label: who",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "comment": "Detail label: which set of settings",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innstillinger"
+          }
+        }
+      }
+    },
+    "Reverts the change of": {
+      "comment": "Detail label: the change this one reverted (value: its time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilbakestiller endringen fra"
+          }
+        }
+      }
+    },
+    "The settings in use": {
+      "comment": "Which set: Loop's settings in use",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innstillingene i bruk"
+          }
+        }
+      }
+    },
+    "Changes": {
+      "comment": "Section header",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endringer"
+          }
+        }
+      }
+    },
+    "No difference to show.": {
+      "comment": "Entry without visible lines",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen forskjell å vise."
+          }
+        }
+      }
+    },
+    "Undo This Change": {
+      "comment": "Button: send the values before this change",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angre denne endringen"
+          }
+        }
+      }
+    },
+    "Go Back to Here": {
+      "comment": "Button: all settings as right after this change",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gå tilbake hit"
+          }
+        }
+      }
+    },
+    "Sending …": {
+      "comment": "Sending a revert",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sender …"
+          }
+        }
+      }
+    },
+    "Undo puts back what this change replaced. Go back to here sets every setting as it was right after this change, also undoing later changes.": {
+      "comment": "Under the two buttons",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angre setter tilbake det denne endringen erstattet. Gå tilbake hit setter alle innstillingene slik de var rett etter denne endringen, og angrer også senere endringer."
+          }
+        }
+      }
+    },
+    "Undo puts back what this change replaced in that set.": {
+      "comment": "Under the undo button for a day set change",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angre setter tilbake det denne endringen erstattet i det settet."
+          }
+        }
+      }
+    },
+    "Loop changing to the other set at 17:00 can't be undone here. Choose the set in Insight instead.": {
+      "comment": "Day switch entries",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At Loop byttet til det andre settet kl. 17 kan ikke angres her. Velg sett under Innsikt i stedet."
+          }
+        }
+      }
+    },
+    "Loop doesn't share that set any more (the two sets are off), so it can't be changed from here.": {
+      "comment": "Undo of a day set change without the sets",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop deler ikke det settet lenger (de to settene er slått av), så det kan ikke endres herfra."
+          }
+        }
+      }
+    },
+    "Nothing to Change": {
+      "comment": "Alert title",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingenting å endre"
+          }
+        }
+      }
+    },
+    "The settings are already like that.": {
+      "comment": "Revert: nothing differs",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innstillingene er allerede slik."
+          }
+        }
+      }
+    },
+    "These values go back to what they were before the change:": {
+      "comment": "Confirmation intro: undo",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disse verdiene settes tilbake til det de var før endringen:"
+          }
+        }
+      }
+    },
+    "These settings go back to how they were right after the change:": {
+      "comment": "Confirmation intro: go back",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disse innstillingene settes tilbake til slik de var rett etter endringen:"
+          }
+        }
+      }
+    },
+    "For %@": {
+      "comment": "Confirmation: the day set it goes to (1: set name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For %@"
+          }
+        }
+      }
+    },
+    "Sent to Loop": {
+      "comment": "Confirmation section: what is sent (now → then)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendes til Loop"
+          }
+        }
+      }
+    },
+    "Not sent, because Loop's history has no earlier value: %@": {
+      "comment": "Confirmation: keys without a value (1: names)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendes ikke, fordi historikken til Loop ikke har en tidligere verdi: %@"
+          }
+        }
+      }
+    },
+    "Sent as an ordinary settings change, which Loop checks like any other. Loop lists it here as a new change.": {
+      "comment": "Confirmation footer",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendes som en vanlig innstillingsendring, som Loop sjekker som alle andre. Loop viser den her som en ny endring."
+          }
+        }
+      }
+    },
+    "Every change, undo or go back": {
+      "comment": "Remote hub row subtitle",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle endringer, angre eller gå tilbake"
+          }
+        }
+      }
+    },
+    "In Loop": {
+      "comment": "Source: changed in Loop's settings",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I Loop"
+          }
+        }
+      }
+    },
+    "From LoopFollow": {
+      "comment": "Source: a therapy settings command from LoopFollow",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fra LoopFollow"
+          }
+        }
+      }
+    },
+    "Insight suggestion": {
+      "comment": "Source: an insight suggestion turned on",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innsiktsforslag"
+          }
+        }
+      }
+    },
+    "Revert": {
+      "comment": "Source: undone or gone back from the history",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilbakestilling"
+          }
+        }
+      }
+    },
+    "Changed to the kindergarten set": {
+      "comment": "Source: Loop changed to the kindergarten set",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byttet til barnehage-sett"
+          }
+        }
+      }
+    },
+    "Changed to the home set": {
+      "comment": "Source: Loop changed to the home set",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byttet til hjemme-sett"
+          }
+        }
+      }
+    },
+    "Changed set": {
+      "comment": "Source: Loop changed day set (which one unknown)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byttet sett"
+          }
+        }
+      }
+    },
+    "Changed": {
+      "comment": "Source unknown",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endret"
+          }
+        }
+      }
+    },
+    "%@ (not in use then)": {
+      "comment": "Which set: a day set not in use at the time (1: set name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (ikke i bruk da)"
+          }
+        }
+      }
+    },
+    "Carb ratio": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karbohydratfaktor"
+          }
+        }
+      }
+    },
+    "Insulin sensitivity": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insulinsensitivitet"
+          }
+        }
+      }
+    },
+    "Basal": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basal"
+          }
+        }
+      }
+    },
+    "Correction range": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Målområde"
+          }
+        }
+      }
+    },
+    "Pre-meal range": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Før måltid"
+          }
+        }
+      }
+    },
+    "Workout range": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trening"
+          }
+        }
+      }
+    },
+    "Glucose safety limit": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sikkerhetsgrense"
+          }
+        }
+      }
+    },
+    "Maximum basal": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maks basal"
+          }
+        }
+      }
+    },
+    "Maximum bolus": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maks bolus"
+          }
+        }
+      }
+    },
+    "Insulin model": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insulinmodell"
+          }
+        }
+      }
+    },
+    "Dosing strategy": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doseringsmåte"
+          }
+        }
+      }
+    },
+    "Closed loop": {
+      "comment": "Setting name in a change line",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lukket loop"
+          }
+        }
+      }
+    },
+    "g/U": {
+      "comment": "Unit: grams of carbs per unit of insulin",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "g/E"
+          }
+        }
+      }
+    },
+    "U/h": {
+      "comment": "Unit: units of insulin per hour",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E/t"
+          }
+        }
+      }
+    },
+    "U": {
+      "comment": "Unit: units of insulin",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E"
+          }
+        }
+      }
+    },
+    "mmol/L/U": {
+      "comment": "Unit: mmol/L per unit of insulin",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mmol/L/E"
+          }
+        }
+      }
+    },
+    "mg/dL/U": {
+      "comment": "Unit: mg/dL per unit of insulin",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mg/dL/E"
+          }
+        }
+      }
+    },
+    "On": {
+      "comment": "Closed loop on",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På"
+          }
+        }
+      }
+    },
+    "Off": {
+      "comment": "Closed loop off",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av"
+          }
+        }
+      }
+    },
+    "%1$@ %2$@ added: %3$@": {
+      "comment": "Change line: a new time in a schedule (1: setting, 2: time, 3: value with unit)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ lagt til: %3$@"
+          }
+        }
+      }
+    },
+    "%1$@ %2$@ removed (was %3$@)": {
+      "comment": "Change line: a time taken out of a schedule (1: setting, 2: time, 3: old value with unit)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ fjernet (var %3$@)"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

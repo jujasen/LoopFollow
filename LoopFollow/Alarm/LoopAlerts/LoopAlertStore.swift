@@ -28,12 +28,19 @@ final class LoopAlertStore: ObservableObject {
     @Published private(set) var subscription: SubscriptionStatus = .off
     @Published private(set) var lastAck: (episode: String, at: Date, ok: Bool)?
     @Published private(set) var rulesMessage: String?
+    /// Confirmations made here, by episode id, shown at once until Loop's state has them.
+    @Published private(set) var localConfirmations: [String: Date] = [:]
+    @Published private(set) var alarmAuthorization: LoopAlertAlarmAuthorization = .unsupported
 
     private let defaults: UserDefaults
     private var isFetching = false
     private var isSubscribing = false
+    private var isFlushing = false
+    private var ackQueue = LoopAlertAckQueue()
 
     private static let stateCacheKey = "loopAlertStateDocument"
+    private static let ackQueueKey = "loopAlertPendingAcks"
+    private static let localConfirmationsKey = "loopAlertLocalConfirmations"
     private static let fingerprintKey = "loopAlertSubscriptionFingerprint"
     private static let uploadedAtKey = "loopAlertSubscriptionUploadedAt"
     nonisolated private static let noDataReadingKey = "loopAlertNoDataReading"
@@ -57,6 +64,38 @@ final class LoopAlertStore: ObservableObject {
         {
             subscription = .sent(uploaded)
         }
+        if let data = defaults.data(forKey: Self.ackQueueKey), let queue = try? JSONDecoder().decode(LoopAlertAckQueue.self, from: data) {
+            ackQueue = queue
+        }
+        if let data = defaults.data(forKey: Self.localConfirmationsKey), let stored = try? JSONDecoder().decode([String: Date].self, from: data) {
+            localConfirmations = stored.filter { Date().timeIntervalSince($0.value) < 24 * 3600 }
+        }
+        alarmAuthorization = LoopAlertAlarms.authorization
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.didBecomeActive() }
+        }
+    }
+
+    /// Back in the foreground: unsent confirmations go again, and AlarmKit is asked for when a kind
+    /// is on Alarm and it hasn't been asked yet.
+    func didBecomeActive() {
+        let authorization = LoopAlertAlarms.authorization
+        if authorization != alarmAuthorization {
+            // `alarmReady` in the subscription follows it.
+            alarmAuthorization = authorization
+            Task { await ensureSubscription() }
+        }
+        if !ackQueue.isEmpty {
+            Task { await flushAcks() }
+        }
+        if settings.usesAlarm, alarmAuthorization == .notDetermined, UIApplication.shared.applicationState == .active {
+            Task { await requestAlarmAuthorization() }
+        }
+    }
+
+    func requestAlarmAuthorization() async {
+        alarmAuthorization = await LoopAlertAlarms.requestAuthorization()
+        await ensureSubscription()
     }
 
     var settings: LoopAlertSettings { Storage.shared.loopAlertSettings.value }
@@ -90,7 +129,11 @@ final class LoopAlertStore: ObservableObject {
         change(&settings)
         guard settings != self.settings else { return }
         let wasOn = self.settings.isOn
+        let askAlarm = settings.usesAlarm && !self.settings.usesAlarm
         Storage.shared.loopAlertSettings.value = settings
+        if askAlarm, LoopAlertAlarms.authorization == .notDetermined {
+            Task { await requestAlarmAuthorization() }
+        }
         if wasOn != settings.isOn {
             LogManager.shared.log(category: .alarm, message: "Loop alerts \(settings.isOn ? "on" : "off")")
             if settings.isOn {
@@ -142,6 +185,7 @@ final class LoopAlertStore: ObservableObject {
         else { return }
         isFetching = true
         defer { isFetching = false }
+        if !ackQueue.isEmpty { await flushAcks() }
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 30
@@ -153,10 +197,13 @@ final class LoopAlertStore: ObservableObject {
             let foods = (try JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
             fetchedAt = Date()
             fetchError = nil
+            // Loop's settings history comes in the same collection.
+            LoopSettingsHistoryStore.shared.ingest(foods: foods)
             let raw = foods.first { ($0["_id"] as? String) == LoopAlertNightscout.stateID && $0["type"] as? String == LoopAlertNightscout.stateType }
                 ?? foods.first { $0["type"] as? String == LoopAlertNightscout.stateType }
             if let raw, let found = LoopAlertState(document: raw) {
                 if found != state { state = found }
+                forgetConfirmedLocally(in: found)
                 loopDocumentMissing = false
                 if let data = try? JSONSerialization.data(withJSONObject: raw) {
                     defaults.set(data, forKey: Self.stateCacheKey)
@@ -207,7 +254,9 @@ final class LoopAlertStore: ObservableObject {
             return
         }
         let person = personName
-        let fingerprint = LoopAlertNightscout.fingerprint(settings: settings, person: person, info: info)
+        let alarmReady = LoopAlertAlarms.authorization == .authorized
+        alarmAuthorization = LoopAlertAlarms.authorization
+        let fingerprint = LoopAlertNightscout.fingerprint(settings: settings, person: person, info: info, alarmReady: alarmReady)
         let uploadedAt = defaults.object(forKey: Self.uploadedAtKey) as? Date
         if !force, fingerprint == defaults.string(forKey: Self.fingerprintKey),
            let uploadedAt, Date().timeIntervalSince(uploadedAt) < 24 * 3600
@@ -220,7 +269,7 @@ final class LoopAlertStore: ObservableObject {
         do {
             let push = try LoopAlertCrypto.encrypt(info, secret: secret)
             let now = Date()
-            let body = try JSONSerialization.data(withJSONObject: LoopAlertNightscout.subscription(settings: settings, person: person, push: push, now: now))
+            let body = try JSONSerialization.data(withJSONObject: LoopAlertNightscout.subscription(settings: settings, person: person, push: push, now: now, alarmReady: alarmReady))
             do {
                 try await send("/api/v1/food/", method: "PUT", body: body)
             } catch SendError.http(let status) where status >= 500 {
@@ -245,19 +294,89 @@ final class LoopAlertStore: ObservableObject {
     /// A tap on a push from Loop: tells Loop it is seen.
     func acknowledge(_ push: LoopAlertPush) {
         guard push.state == .firing else { return }
-        let body = LoopAlertNightscout.ack(alertID: push.id, kind: push.kind, by: personName, now: Date())
+        acknowledge(alertID: push.id, kind: push.kind)
+    }
+
+    /// Confirms an episode (a tap, «Bekreft» on Home, «Åpne» on the alarm): shown here at once,
+    /// kept in a queue that survives a relaunch, and sent until Nightscout has taken it.
+    func acknowledge(alertID: String, kind: String, now: Date = Date()) {
+        LoopAlertAlarms.silence(kind: kind)
+        if localConfirmations[alertID] == nil {
+            localConfirmations[alertID] = now
+            saveLocalConfirmations()
+        }
+        ackQueue.add(LoopAlertPendingAck(alertID: alertID, kind: kind, by: personName, at: now))
+        saveAckQueue()
         Task {
-            let ok = (try? await self.post(treatment: body)) != nil
-            self.lastAck = (push.id, Date(), ok)
-            LogManager.shared.log(category: .alarm, message: "Loop alert \(push.id) acknowledged: \(ok ? "sent" : "failed")")
+            await self.flushAcks()
             try? await Task.sleep(nanoseconds: 3_000_000_000)
             await self.refresh(force: true)
         }
     }
 
+    /// When this phone confirmed the episode, while Loop's state doesn't show a confirmation yet.
+    func localConfirmation(for episode: LoopAlertState.Episode) -> Date? {
+        guard episode.ackAt == nil else { return nil }
+        return localConfirmations[episode.id]
+    }
+
+    /// Unsent confirmations still waiting.
+    var pendingAckCount: Int { ackQueue.items.count }
+
+    /// Sends what is queued, oldest first; what Nightscout doesn't take stays for the next try.
+    func flushAcks(now: Date = Date()) async {
+        guard !isFlushing else { return }
+        isFlushing = true
+        defer { isFlushing = false }
+        ackQueue.prune(now: now)
+        for item in ackQueue.items {
+            let body = LoopAlertNightscout.ack(alertID: item.alertID, kind: item.kind, by: item.by, now: item.at)
+            do {
+                try await post(treatment: body)
+                ackQueue.remove(alertID: item.alertID)
+                lastAck = (item.alertID, Date(), true)
+                LogManager.shared.log(category: .alarm, message: "Loop alert \(item.alertID) acknowledged: sent")
+            } catch {
+                lastAck = (item.alertID, Date(), false)
+                LogManager.shared.log(category: .alarm, message: "Loop alert \(item.alertID) acknowledged: not sent yet (\(error.localizedDescription))")
+            }
+        }
+        saveAckQueue()
+    }
+
+    private func saveAckQueue() {
+        if let data = try? JSONEncoder().encode(ackQueue) {
+            defaults.set(data, forKey: Self.ackQueueKey)
+        }
+    }
+
+    private func saveLocalConfirmations() {
+        if let data = try? JSONEncoder().encode(localConfirmations) {
+            defaults.set(data, forKey: Self.localConfirmationsKey)
+        }
+    }
+
+    /// Loop's state shows the confirmation (or the episode is gone): the local note has done its job.
+    private func forgetConfirmedLocally(in state: LoopAlertState) {
+        guard !localConfirmations.isEmpty else { return }
+        let kept = localConfirmations.filter { id, at in
+            if let episode = state.episodes.first(where: { $0.id == id }) {
+                return episode.ackAt == nil && episode.isOpen
+            }
+            // Not in the document yet, or dropped from it: keep for a while.
+            return Date().timeIntervalSince(at) < 3600
+        }
+        if kept != localConfirmations {
+            localConfirmations = kept
+            saveLocalConfirmations()
+        }
+    }
+
     /// Sends changed shared rules to Loop, which takes them after its next run.
     func sendRules(_ rules: [LoopAlertRule]) async -> Bool {
-        let body = LoopAlertNightscout.settingsMessage(rules: rules.map { $0.clamped() }, by: personName, now: Date())
+        // A kind Loop's document doesn't have is one this Loop doesn't know; never sent to it.
+        let known = state?.knownKinds ?? Set(LoopAlertKind.allCases)
+        let body = LoopAlertNightscout.settingsMessage(rules: rules.filter { known.contains($0.kind) }.map { $0.clamped() }, by: personName, now: Date())
         do {
             try await post(treatment: body)
             rulesMessage = LoopAlertText.rulesSent
@@ -319,7 +438,7 @@ final class LoopAlertStore: ObservableObject {
         let fire = latestReading.addingTimeInterval(TimeInterval(settings.noDataMinutes * 60))
         // Already past: it was due before this fetch. Not again for the same reading.
         guard fire > now else { return }
-        let key = "\(Int(latestReading.timeIntervalSince1970))-\(settings.noDataMinutes)-\(settings.noDataSound.rawValue)"
+        let key = "\(Int(latestReading.timeIntervalSince1970))-\(settings.noDataMinutes)-\(settings.noDataDelivery.day.rawValue)-\(settings.noDataDelivery.night.rawValue)-\(settings.night.start)-\(settings.night.end)"
         if defaults.string(forKey: Self.noDataReadingKey) == key { return }
         defaults.set(key, forKey: Self.noDataReadingKey)
 
@@ -327,8 +446,8 @@ final class LoopAlertStore: ObservableObject {
         content.title = String(format: LoopAlertText.noDataTitle, settings.noDataMinutes)
         content.body = String(format: LoopAlertText.noDataBody, DateFormatter.localizedString(from: latestReading, dateStyle: .none, timeStyle: .short))
         content.interruptionLevel = .timeSensitive
-        let silent = settings.noDataSound == .never || (settings.noDataSound == .day && settings.night.contains(fire))
-        content.sound = silent ? nil : .default
+        let level = settings.noDataDelivery.level(night: settings.night.contains(fire))
+        content.sound = level.hasSound ? .default : nil
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, fire.timeIntervalSince(now)), repeats: false)
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [Self.noDataIdentifier])
@@ -358,5 +477,20 @@ final class LoopAlertStore: ObservableObject {
     /// A push from Loop while LoopFollow is open, or a tap on one.
     func didReceive(_ push: LoopAlertPush) {
         Task { await refresh(force: true) }
+    }
+
+    /// A push from Loop as it arrives (woken in the background, or shown in the foreground):
+    /// firing on Alarm rings the alarm; someone saw it, or it is over, takes the alarm away.
+    /// Returns whether an alarm rings for it.
+    @discardableResult
+    func handleIncoming(_ push: LoopAlertPush) async -> Bool {
+        switch push.state {
+        case .firing:
+            guard settings.isOn else { return false }
+            return await LoopAlertAlarms.ring(push)
+        case .acknowledged, .ended:
+            LoopAlertAlarms.silence(kind: push.kind)
+            return false
+        }
     }
 }

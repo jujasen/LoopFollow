@@ -12,8 +12,10 @@ import Foundation
 ///
 /// All glucose values in the documents are mg/dL, all durations whole minutes.
 enum LoopAlertKind: String, Codable, CaseIterable, Identifiable {
+    // The order everywhere (contract: alerts v2).
     case urgentLow
     case low
+    case fallingFast
     case high
     case notLooping
     case pumpFailure
@@ -23,12 +25,47 @@ enum LoopAlertKind: String, Codable, CaseIterable, Identifiable {
     /// Whether the rule has a glucose threshold.
     var hasThreshold: Bool {
         switch self {
-        case .urgentLow, .low, .high: return true
+        case .urgentLow, .low, .fallingFast, .high: return true
         case .notLooping, .pumpFailure: return false
         }
     }
+
+    /// Lows dominate: an old «sound» becomes «alarm» for these.
+    var isLow: Bool { self == .urgentLow || self == .low }
+
+    /// The melody Loop's push carries for this kind, shipped in `Loop Alert Sounds`.
+    var melody: String {
+        switch self {
+        case .urgentLow: return "loop-urgent-low.caf"
+        case .low: return "loop-low.caf"
+        case .fallingFast: return "loop-falling.caf"
+        case .high: return "loop-high.caf"
+        case .notLooping, .pumpFailure: return "loop-attention.caf"
+        }
+    }
+
+    /// The order of the card: the most severe first.
+    static let severityOrder: [LoopAlertKind] = [.urgentLow, .pumpFailure, .low, .fallingFast, .notLooping, .high]
 }
 
+/// How this phone gets one kind, by day or by night (contract: alerts v2 §1).
+enum LoopAlertLevel: String, Codable, CaseIterable, Identifiable {
+    /// The melody until someone taps, also on silent and in Focus (AlarmKit).
+    case alarm
+    /// A notification with the melody; silent when the phone is on silent.
+    case sound
+    /// A notification without sound.
+    case silent
+    /// No notification on this phone.
+    case off
+
+    var id: String { rawValue }
+
+    /// alarm or sound: the push carries the melody.
+    var hasSound: Bool { self == .alarm || self == .sound }
+}
+
+/// The v1 sound choice, still written for an older Loop and read from older documents.
 enum LoopAlertSound: String, Codable, CaseIterable, Identifiable {
     /// Sound day and night.
     case always
@@ -52,13 +89,21 @@ struct LoopAlertRule: Codable, Equatable, Identifiable {
     var `repeat`: Int
     /// Minutes of silence after someone acknowledged.
     var quiet: Int
+    /// mg/dL per minute; only falling fast uses it (nil = not used).
+    var rate: Double? = nil
 
     var id: String { kind.rawValue }
+
+    /// Falling fast at any glucose level: the threshold at its top.
+    static let fallingFastAnyLevel: Double = 400
+    /// The fall rates offered, as Dexcom's fall rate alert (mg/dL per minute).
+    static let fallingFastRates: [Double] = [2, 2.5, 3]
 
     static func `default`(_ kind: LoopAlertKind) -> LoopAlertRule {
         switch kind {
         case .urgentLow: return LoopAlertRule(kind: kind, isOn: true, threshold: 54, delay: 0, repeat: 5, quiet: 15)
         case .low: return LoopAlertRule(kind: kind, isOn: true, threshold: 70, delay: 0, repeat: 15, quiet: 30)
+        case .fallingFast: return LoopAlertRule(kind: kind, isOn: true, threshold: 180, delay: 0, repeat: 0, quiet: 60, rate: 3)
         case .high: return LoopAlertRule(kind: kind, isOn: true, threshold: 252, delay: 30, repeat: 30, quiet: 120)
         case .notLooping: return LoopAlertRule(kind: kind, isOn: true, threshold: 0, delay: 20, repeat: 30, quiet: 60)
         case .pumpFailure: return LoopAlertRule(kind: kind, isOn: true, threshold: 0, delay: 0, repeat: 30, quiet: 60)
@@ -80,6 +125,10 @@ struct LoopAlertRule: Codable, Equatable, Identifiable {
             rule.quiet = clamp(rule.quiet, 5, 15)
             return rule
         case .low: rule.threshold = clamp(rule.threshold, 60, 100)
+        case .fallingFast:
+            rule.threshold = clamp(rule.threshold, 100, 400)
+            rule.rate = clamp(rule.rate ?? 3, 1.5, 4)
+            rule.delay = 0
         case .high: rule.threshold = clamp(rule.threshold, 160, 400)
         case .notLooping, .pumpFailure: break
         }
@@ -89,17 +138,120 @@ struct LoopAlertRule: Codable, Equatable, Identifiable {
     }
 
     var json: [String: Any] {
-        ["kind": kind.rawValue, "isOn": isOn, "threshold": (threshold * 10).rounded() / 10, "delay": delay, "repeat": self.repeat, "quiet": quiet]
+        var json: [String: Any] = ["kind": kind.rawValue, "isOn": isOn, "threshold": (threshold * 10).rounded() / 10, "delay": delay, "repeat": self.repeat, "quiet": quiet]
+        if let rate { json["rate"] = (rate * 100).rounded() / 100 }
+        return json
+    }
+
+    /// One rule from Loop's document; nil for a kind this app doesn't know. Missing or broken
+    /// fields take the defaults, so one odd field never drops the rule, nor the list.
+    init?(json r: [String: Any]) {
+        guard let kind = (r["kind"] as? String).flatMap(LoopAlertKind.init(rawValue:)) else { return nil }
+        func number(_ value: Any?) -> Double? {
+            if let n = value as? NSNumber { return n.doubleValue }
+            if let s = value as? String { return Double(s) }
+            return nil
+        }
+        let base = LoopAlertRule.default(kind)
+        self.init(
+            kind: kind,
+            isOn: (r["isOn"] as? Bool) ?? base.isOn,
+            threshold: number(r["threshold"]) ?? base.threshold,
+            delay: number(r["delay"]).map { Int($0) } ?? base.delay,
+            repeat: number(r["repeat"]).map { Int($0) } ?? base.repeat,
+            quiet: number(r["quiet"]).map { Int($0) } ?? base.quiet,
+            rate: number(r["rate"]) ?? base.rate
+        )
+    }
+
+    init(kind: LoopAlertKind, isOn: Bool, threshold: Double, delay: Int, repeat: Int, quiet: Int, rate: Double? = nil) {
+        self.kind = kind
+        self.isOn = isOn
+        self.threshold = threshold
+        self.delay = delay
+        self.repeat = `repeat`
+        self.quiet = quiet
+        self.rate = rate
+    }
+
+    /// Reads a list rule by rule: an unknown kind or a broken entry skips that rule only.
+    static func list(_ raw: Any?) -> [LoopAlertRule] {
+        ((raw as? [Any]) ?? []).compactMap { ($0 as? [String: Any]).flatMap(LoopAlertRule.init(json:)) }
     }
 }
 
+/// What this phone gets for one kind: a level by day and one by night.
 struct LoopAlertDelivery: Codable, Equatable {
-    var receive: Bool
-    var sound: LoopAlertSound
+    var day: LoopAlertLevel
+    var night: LoopAlertLevel
+
+    init(day: LoopAlertLevel, night: LoopAlertLevel) {
+        self.day = day
+        self.night = night
+    }
 
     /// What a LoopFollow phone gets until its owner chooses otherwise.
     static func followerDefault(_ kind: LoopAlertKind) -> LoopAlertDelivery {
-        LoopAlertDelivery(receive: true, sound: kind == .high ? .day : .always)
+        switch kind {
+        case .urgentLow, .low: return LoopAlertDelivery(day: .alarm, night: .alarm)
+        case .high: return LoopAlertDelivery(day: .sound, night: .silent)
+        case .fallingFast, .notLooping, .pumpFailure: return LoopAlertDelivery(day: .sound, night: .sound)
+        }
+    }
+
+    func level(night isNight: Bool) -> LoopAlertLevel { isNight ? night : day }
+
+    var isOff: Bool { day == .off && night == .off }
+    var usesAlarm: Bool { day == .alarm || night == .alarm }
+
+    // MARK: v1 fields, still written for an older Loop
+
+    /// `receive`: anything but off, by day or by night.
+    var legacyReceive: Bool { day != .off || night != .off }
+
+    /// `sound`: always when both have a melody, day when only the day has, else never.
+    var legacySound: LoopAlertSound {
+        if day.hasSound, night.hasSound { return .always }
+        if day.hasSound { return .day }
+        return .never
+    }
+
+    /// The v1 fields as v2 levels; lows become alarm where they had sound.
+    static func legacy(receive: Bool, sound: LoopAlertSound, kind: LoopAlertKind) -> LoopAlertDelivery {
+        var value: LoopAlertDelivery
+        if !receive {
+            value = LoopAlertDelivery(day: .off, night: .off)
+        } else {
+            switch sound {
+            case .always: value = LoopAlertDelivery(day: .sound, night: .sound)
+            case .day: value = LoopAlertDelivery(day: .sound, night: .silent)
+            case .never: value = LoopAlertDelivery(day: .silent, night: .silent)
+            }
+        }
+        if kind.isLow {
+            if value.day == .sound { value.day = .alarm }
+            if value.night == .sound { value.night = .alarm }
+        }
+        return value
+    }
+
+    /// A delivery as a document (or this app's own storage) holds it: `day`/`night` when present,
+    /// otherwise the v1 `receive`/`sound`. Nil when neither can be read.
+    static func read(_ raw: [String: Any], kind: LoopAlertKind) -> LoopAlertDelivery? {
+        if let day = (raw["day"] as? String).flatMap(LoopAlertLevel.init(rawValue:)),
+           let night = (raw["night"] as? String).flatMap(LoopAlertLevel.init(rawValue:))
+        {
+            return LoopAlertDelivery(day: day, night: night)
+        }
+        let receive = raw["receive"] as? Bool
+        let sound = (raw["sound"] as? String).flatMap(LoopAlertSound.init(rawValue:))
+        guard receive != nil || sound != nil else { return nil }
+        return legacy(receive: receive ?? true, sound: sound ?? .always, kind: kind)
+    }
+
+    /// The subscription's entry: v2 levels and the v1 fields an older Loop reads.
+    var json: [String: Any] {
+        ["day": day.rawValue, "night": night.rawValue, "receive": legacyReceive, "sound": legacySound.rawValue]
     }
 }
 
@@ -129,6 +281,9 @@ struct LoopAlertSettings: Codable, Equatable {
     /// LoopFollow's own check: a notification when no new reading has come for `noDataMinutes`.
     var noDataIsOn: Bool = true
     var noDataMinutes: Int = 20
+    /// The no-data notification by day and night: sound or silent (it is a plain notification).
+    var noDataDelivery: LoopAlertDelivery = .noDataDefault
+    /// v1's choice for the no-data check, kept in step with `noDataDelivery` so an older build reads it.
     var noDataSound: LoopAlertSound = .always
     /// Stays the same for this install; the subscription's id is made from it.
     var installID: String = UUID().uuidString
@@ -147,6 +302,19 @@ struct LoopAlertSettings: Codable, Equatable {
         delivery[kind.rawValue] = value
     }
 
+    /// This phone's level for a kind at a time, by the night window.
+    func level(for kind: LoopAlertKind, at date: Date = Date(), calendar: Calendar = .current) -> LoopAlertLevel {
+        delivery(for: kind).level(night: night.contains(date, calendar: calendar))
+    }
+
+    /// Whether any kind is on Alarm by day or by night (AlarmKit is then asked for).
+    var usesAlarm: Bool { isOn && LoopAlertKind.allCases.contains { delivery(for: $0).usesAlarm } }
+
+    mutating func setNoData(_ value: LoopAlertDelivery) {
+        noDataDelivery = value
+        noDataSound = value.legacySound
+    }
+
     /// The person's name, or the phone's name when none is set.
     func personName(deviceName: String) -> String {
         let trimmed = person.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -154,25 +322,70 @@ struct LoopAlertSettings: Codable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case isOn, person, night, delivery, noDataIsOn, noDataMinutes, noDataSound, installID, alarmsReplaced, replacedAlarmIDs
+        case isOn, person, night, delivery, noDataIsOn, noDataMinutes, noDataDelivery, noDataSound, installID, alarmsReplaced, replacedAlarmIDs
     }
 
     init() {}
 
-    /// Missing keys keep their defaults, so a later field never loses what is stored.
+    /// Missing keys keep their defaults, so a later field never loses what is stored. A v1
+    /// delivery (receive + sound) is read as levels, lows as alarm.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = LoopAlertSettings()
         isOn = (try? c.decodeIfPresent(Bool.self, forKey: .isOn)) ?? d.isOn
         person = (try? c.decodeIfPresent(String.self, forKey: .person)) ?? d.person
         night = (try? c.decodeIfPresent(LoopAlertNight.self, forKey: .night)) ?? d.night
-        delivery = (try? c.decodeIfPresent([String: LoopAlertDelivery].self, forKey: .delivery)) ?? d.delivery
+        let stored = (try? c.decodeIfPresent([String: StoredDelivery].self, forKey: .delivery)) ?? nil
+        if let stored {
+            var delivery: [String: LoopAlertDelivery] = [:]
+            for kind in LoopAlertKind.allCases {
+                delivery[kind.rawValue] = stored[kind.rawValue]?.delivery(kind: kind) ?? .followerDefault(kind)
+            }
+            self.delivery = delivery
+        } else {
+            delivery = d.delivery
+        }
         noDataIsOn = (try? c.decodeIfPresent(Bool.self, forKey: .noDataIsOn)) ?? d.noDataIsOn
         noDataMinutes = (try? c.decodeIfPresent(Int.self, forKey: .noDataMinutes)) ?? d.noDataMinutes
         noDataSound = (try? c.decodeIfPresent(LoopAlertSound.self, forKey: .noDataSound)) ?? d.noDataSound
+        if let value = (try? c.decodeIfPresent(LoopAlertDelivery.self, forKey: .noDataDelivery)) ?? nil {
+            noDataDelivery = value
+        } else {
+            noDataDelivery = .noData(legacy: noDataSound)
+        }
         installID = (try? c.decodeIfPresent(String.self, forKey: .installID)) ?? d.installID
         alarmsReplaced = (try? c.decodeIfPresent(Bool.self, forKey: .alarmsReplaced)) ?? false
         replacedAlarmIDs = (try? c.decodeIfPresent([UUID].self, forKey: .replacedAlarmIDs)) ?? []
+    }
+
+    /// A stored delivery in either shape; unknown values are read as missing.
+    private struct StoredDelivery: Decodable {
+        var day: String?
+        var night: String?
+        var receive: Bool?
+        var sound: String?
+
+        func delivery(kind: LoopAlertKind) -> LoopAlertDelivery? {
+            var raw: [String: Any] = [:]
+            raw["day"] = day
+            raw["night"] = night
+            raw["receive"] = receive
+            raw["sound"] = sound
+            return LoopAlertDelivery.read(raw, kind: kind)
+        }
+    }
+}
+
+extension LoopAlertDelivery {
+    static let noDataDefault = LoopAlertDelivery(day: .sound, night: .sound)
+
+    /// v1's no-data sound as levels.
+    static func noData(legacy sound: LoopAlertSound) -> LoopAlertDelivery {
+        switch sound {
+        case .always: return LoopAlertDelivery(day: .sound, night: .sound)
+        case .day: return LoopAlertDelivery(day: .sound, night: .silent)
+        case .never: return LoopAlertDelivery(day: .silent, night: .silent)
+        }
     }
 }
 
@@ -187,10 +400,13 @@ enum LoopAlertNightscout {
     /// Nightscout up to 15.0.6 can't replace a document stored under another `created_at`.
     static let fixedCreatedAt = "2026-01-01T00:00:00.000Z"
 
-    /// Whether a food document is one of these, and never a food.
+    /// Loop's settings history (contract: settings history v1) lives in the same collection.
+    static let settingsHistoryType = "loopSettingsHistory"
+
+    /// Whether a food document is one of Loop's own (alerts, settings history), and never a food.
     static func isAlertDocument(_ raw: [String: Any]) -> Bool {
         guard let type = raw["type"] as? String else { return false }
-        return type == subscriptionType || type == stateType
+        return type == subscriptionType || type == stateType || type == settingsHistoryType
     }
 
     /// "a1e75b" + the first 18 hex characters of SHA-256 of the install id: 24 hex, a valid ObjectId.
@@ -205,32 +421,34 @@ enum LoopAlertNightscout {
         return formatter.string(from: date)
     }
 
-    static func subscription(settings: LoopAlertSettings, person: String, push: String, now: Date) -> [String: Any] {
+    /// `alarmReady`: AlarmKit may ring on this phone, so Loop leaves the melody out of an
+    /// alarm-level push (the alarm plays it) and the two never play on top of each other.
+    static func subscription(settings: LoopAlertSettings, person: String, push: String, now: Date, alarmReady: Bool = false) -> [String: Any] {
         var delivery: [String: Any] = [:]
         for kind in LoopAlertKind.allCases {
-            let value = settings.delivery(for: kind)
-            delivery[kind.rawValue] = ["receive": value.receive, "sound": value.sound.rawValue]
+            delivery[kind.rawValue] = settings.delivery(for: kind).json
         }
         return [
             "_id": subscriptionID(installID: settings.installID),
             "type": subscriptionType,
-            "version": 1,
+            "version": 2,
             "person": person,
             "created_at": fixedCreatedAt,
             "updatedAt": iso(now),
             "night": ["start": settings.night.start, "end": settings.night.end],
             "delivery": delivery,
             "push": push,
+            "alarmReady": alarmReady,
         ]
     }
 
     /// What decides whether the subscription must be sent again: everything but the time and the
     /// encrypted part's random nonce, plus what is encrypted.
-    static func fingerprint(settings: LoopAlertSettings, person: String, info: ReturnNotificationInfo) -> String {
-        var parts = [settings.installID, person, "\(settings.night.start)-\(settings.night.end)"]
+    static func fingerprint(settings: LoopAlertSettings, person: String, info: ReturnNotificationInfo, alarmReady: Bool = false) -> String {
+        var parts = ["v2", settings.installID, person, "\(settings.night.start)-\(settings.night.end)", "alarmReady:\(alarmReady)"]
         for kind in LoopAlertKind.allCases {
             let value = settings.delivery(for: kind)
-            parts.append("\(kind.rawValue):\(value.receive):\(value.sound.rawValue)")
+            parts.append("\(kind.rawValue):\(value.day.rawValue):\(value.night.rawValue)")
         }
         parts += [info.deviceToken, info.bundleId, info.teamId, info.keyId, "\(info.productionEnvironment)", info.apnsKey]
         return SHA256.hash(data: Data(parts.joined(separator: "|").utf8)).map { String(format: "%02x", $0) }.joined()
@@ -330,11 +548,15 @@ struct LoopAlertState: Equatable {
     var loopPhonePerson: String?
     var episodes: [Episode]
     var subscribers: [Subscriber]
+    /// The kinds Loop's document has a rule for: a kind it lacks is one this Loop doesn't know yet,
+    /// and is never sent to it.
+    var knownKinds: Set<LoopAlertKind>
 
     init(enabled: Bool, updatedAt: Date? = nil, rules: [LoopAlertRule], loopPhonePerson: String? = nil, episodes: [Episode] = [], subscribers: [Subscriber] = []) {
         self.enabled = enabled
         self.updatedAt = updatedAt
         self.rules = rules
+        knownKinds = Set(rules.map(\.kind))
         self.loopPhonePerson = loopPhonePerson
         self.episodes = episodes
         self.subscribers = subscribers
@@ -351,24 +573,9 @@ struct LoopAlertState: Equatable {
         }
         enabled = (raw["enabled"] as? Bool) ?? false
         updatedAt = date(raw["updatedAt"])
-        let rawRules = (raw["rules"] as? [[String: Any]]) ?? []
-        var rules: [LoopAlertRule] = []
-        for kind in LoopAlertKind.allCases {
-            if let r = rawRules.first(where: { $0["kind"] as? String == kind.rawValue }) {
-                let base = LoopAlertRule.default(kind)
-                rules.append(LoopAlertRule(
-                    kind: kind,
-                    isOn: (r["isOn"] as? Bool) ?? base.isOn,
-                    threshold: number(r["threshold"]) ?? base.threshold,
-                    delay: number(r["delay"]).map { Int($0) } ?? base.delay,
-                    repeat: number(r["repeat"]).map { Int($0) } ?? base.repeat,
-                    quiet: number(r["quiet"]).map { Int($0) } ?? base.quiet
-                ))
-            } else {
-                rules.append(.default(kind))
-            }
-        }
-        self.rules = rules
+        let found = LoopAlertRule.list(raw["rules"])
+        knownKinds = Set(found.map(\.kind))
+        rules = LoopAlertKind.allCases.map { kind in found.first { $0.kind == kind } ?? .default(kind) }
         loopPhonePerson = (raw["loopPhone"] as? [String: Any])?["person"] as? String
         episodes = ((raw["episodes"] as? [[String: Any]]) ?? []).compactMap { e in
             guard let id = e["id"] as? String, !id.isEmpty else { return nil }
@@ -412,7 +619,7 @@ struct LoopAlertState: Equatable {
 
     /// The open episode to show: the most severe first, then the newest.
     var openEpisode: Episode? {
-        let order: [LoopAlertKind] = [.urgentLow, .pumpFailure, .low, .notLooping, .high]
+        let order = LoopAlertKind.severityOrder
         return episodes.filter(\.isOpen).min { a, b in
             let ia = a.kind.flatMap { order.firstIndex(of: $0) } ?? order.count
             let ib = b.kind.flatMap { order.firstIndex(of: $0) } ?? order.count
@@ -435,6 +642,21 @@ struct LoopAlertPush: Equatable {
     var kind: String
     var state: State
     var by: String?
+    /// This phone's level now, as Loop decided it (v2); nil from an older Loop.
+    var level: LoopAlertLevel?
+    /// The alert text again, for the alarm screen; falls back to the notification's.
+    var title: String?
+    var body: String?
+
+    init(id: String, kind: String, state: State, by: String? = nil, level: LoopAlertLevel? = nil, title: String? = nil, body: String? = nil) {
+        self.id = id
+        self.kind = kind
+        self.state = state
+        self.by = by
+        self.level = level
+        self.title = title
+        self.body = body
+    }
 
     init?(userInfo: [AnyHashable: Any]) {
         guard let raw = userInfo["loopAlert"] as? [String: Any],
@@ -445,6 +667,55 @@ struct LoopAlertPush: Equatable {
         kind = (raw["kind"] as? String) ?? ""
         self.state = state
         by = raw["by"] as? String
+        level = (raw["level"] as? String).flatMap(LoopAlertLevel.init(rawValue:))
+        let alert = (userInfo["aps"] as? [String: Any])?["alert"] as? [String: Any]
+        title = (raw["title"] as? String) ?? (alert?["title"] as? String)
+        body = (raw["body"] as? String) ?? (alert?["body"] as? String)
+    }
+
+    var alertKind: LoopAlertKind? { LoopAlertKind(rawValue: kind) }
+
+    /// Firing with this phone on Alarm: an AlarmKit alarm on top of the notification.
+    var wantsAlarm: Bool { state == .firing && level == .alarm }
+}
+
+// MARK: - Confirmations not yet in Nightscout
+
+/// A tap that confirmed an episode, kept until Nightscout has taken it (contract: alerts v2 §4).
+struct LoopAlertPendingAck: Codable, Equatable {
+    var alertID: String
+    var kind: String
+    var by: String
+    /// When the tap was: the ack's `created_at`, so Loop sees when it was seen.
+    var at: Date
+}
+
+/// The persisted queue of unsent confirmations: one per episode, dropped after Loop stops looking
+/// (it reads acks of the last 6 hours).
+struct LoopAlertAckQueue: Codable, Equatable {
+    static let maximumAge: TimeInterval = 6 * 3600
+
+    private(set) var items: [LoopAlertPendingAck] = []
+
+    var isEmpty: Bool { items.isEmpty }
+
+    /// Adds a tap; a second tap on the same episode keeps the first time.
+    mutating func add(_ ack: LoopAlertPendingAck) {
+        guard !items.contains(where: { $0.alertID == ack.alertID }) else { return }
+        items.append(ack)
+    }
+
+    mutating func remove(alertID: String) {
+        items.removeAll { $0.alertID == alertID }
+    }
+
+    /// What is still worth sending now, oldest first.
+    mutating func prune(now: Date) {
+        items.removeAll { now.timeIntervalSince($0.at) > Self.maximumAge || $0.at > now.addingTimeInterval(3600) }
+    }
+
+    func contains(alertID: String) -> Bool {
+        items.contains { $0.alertID == alertID }
     }
 }
 
