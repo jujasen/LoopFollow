@@ -685,18 +685,6 @@
         }
       }
     },
-    "Alarm": {
-      "comment": "Section about AlarmKit permission",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alarm"
-          }
-        }
-      }
-    },
     "Silent": {
       "comment": "Delivery level",
       "extractionState": "manual",
@@ -717,18 +705,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Av"
-          }
-        }
-      }
-    },
-    "Plays the melody until someone taps, also when the phone is on silent or in Focus.": {
-      "comment": "Delivery level description: alarm",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spiller melodien til noen trykker, også når telefonen er på lydløs eller i fokus."
           }
         }
       }
@@ -1021,42 +997,6 @@
         }
       }
     },
-    "Alarm is allowed": {
-      "comment": "AlarmKit authorized",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alarm er tillatt"
-          }
-        }
-      }
-    },
-    "Allow Alarm": {
-      "comment": "Button asking for AlarmKit permission",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tillat alarm"
-          }
-        }
-      }
-    },
-    "Alarm is turned off for LoopFollow.": {
-      "comment": "AlarmKit denied",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alarm er slått av for LoopFollow."
-          }
-        }
-      }
-    },
     "Open Settings": {
       "comment": "Button opening iOS settings",
       "extractionState": "manual",
@@ -1065,30 +1005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Åpne Innstillinger"
-          }
-        }
-      }
-    },
-    "Alarm needs iOS 26 or later.": {
-      "comment": "AlarmKit not available",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alarm krever iOS 26 eller nyere."
-          }
-        }
-      }
-    },
-    "Without alarm, an alert on Alarm comes as a notification with the melody, which is silent when the phone is on silent.": {
-      "comment": "Footer under the alarm permission",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uten alarm kommer et varsel som står på Alarm som et varsel med melodi, og det er stille når telefonen er på lydløs."
           }
         }
       }
@@ -1141,62 +1057,74 @@
         }
       }
     },
-    "Open": {
-      "comment": "Alarm button: opens LoopFollow and confirms",
+    "Critical": {
+      "comment": "Delivery level: a critical alert",
       "extractionState": "manual",
       "localizations": {
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åpne"
+            "value": "Kritisk"
           }
         }
       }
     },
-    "Stop": {
-      "comment": "Alarm button: silences the alarm",
+    "Notification with the melody that gets through silent mode and Focus, like Dexcom. Needs Apple to have approved critical alerts for the app.": {
+      "comment": "Delivery level description: critical",
       "extractionState": "manual",
       "localizations": {
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stopp"
+            "value": "Varsel med melodi som går gjennom lydløs og fokus, som Dexcom. Krever at Apple har godkjent kritiske varsler for appen."
           }
         }
       }
     },
-    "Confirm Loop Alert": {
-      "comment": "App intent title",
+    "Critical Alerts": {
+      "comment": "Section about critical alerts",
       "extractionState": "manual",
       "localizations": {
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bekreft varsel fra Loop"
+            "value": "Kritiske varsler"
           }
         }
       }
     },
-    "Alert": {
-      "comment": "App intent parameter",
+    "Critical alerts are on": {
+      "comment": "Critical alerts enabled",
       "extractionState": "manual",
       "localizations": {
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varsel"
+            "value": "Kritiske varsler er slått på"
           }
         }
       }
     },
-    "Kind": {
-      "comment": "App intent parameter",
+    "Apple hasn't approved critical alerts for LoopFollow yet. Until then Critical is an ordinary notification with the melody, which doesn't get through silent mode.": {
+      "comment": "Critical alerts not supported (no entitlement)",
       "extractionState": "manual",
       "localizations": {
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Type"
+            "value": "Apple har ikke godkjent kritiske varsler for LoopFollow ennå. Til da er Kritisk et vanlig varsel med melodi, som ikke går gjennom lydløs."
+          }
+        }
+      }
+    },
+    "Critical alerts are turned off": {
+      "comment": "Critical alerts disabled by the user",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kritiske varsler er slått av"
           }
         }
       }

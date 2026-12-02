@@ -30,7 +30,7 @@ enum LoopAlertKind: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// Lows dominate: an old «sound» becomes «alarm» for these.
+    /// Lows dominate: an old «sound» becomes «critical» for these.
     var isLow: Bool { self == .urgentLow || self == .low }
 
     /// The melody Loop's push carries for this kind, shipped in `Loop Alert Sounds`.
@@ -50,8 +50,9 @@ enum LoopAlertKind: String, Codable, CaseIterable, Identifiable {
 
 /// How this phone gets one kind, by day or by night (contract: alerts v2 §1).
 enum LoopAlertLevel: String, Codable, CaseIterable, Identifiable {
-    /// The melody until someone taps, also on silent and in Focus (AlarmKit).
-    case alarm
+    /// A critical alert with the melody: gets through silent and Focus, like Dexcom's. Needs Apple's
+    /// critical-alerts entitlement; without it iOS plays it as an ordinary notification with sound.
+    case critical
     /// A notification with the melody; silent when the phone is on silent.
     case sound
     /// A notification without sound.
@@ -61,8 +62,23 @@ enum LoopAlertLevel: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// alarm or sound: the push carries the melody.
-    var hasSound: Bool { self == .alarm || self == .sound }
+    /// critical or sound: the push carries the melody.
+    var hasSound: Bool { self == .critical || self == .sound }
+
+    /// A level from a document or stored settings; "alarm" (test data of an earlier draft) is read
+    /// as critical.
+    static func parse(_ raw: String?) -> LoopAlertLevel? {
+        guard let raw else { return nil }
+        return raw == "alarm" ? .critical : LoopAlertLevel(rawValue: raw)
+    }
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let level = Self.parse(raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown level \(raw)"))
+        }
+        self = level
+    }
 }
 
 /// The v1 sound choice, still written for an older Loop and read from older documents.
@@ -193,7 +209,7 @@ struct LoopAlertDelivery: Codable, Equatable {
     /// What a LoopFollow phone gets until its owner chooses otherwise.
     static func followerDefault(_ kind: LoopAlertKind) -> LoopAlertDelivery {
         switch kind {
-        case .urgentLow, .low: return LoopAlertDelivery(day: .alarm, night: .alarm)
+        case .urgentLow, .low: return LoopAlertDelivery(day: .critical, night: .critical)
         case .high: return LoopAlertDelivery(day: .sound, night: .silent)
         case .fallingFast, .notLooping, .pumpFailure: return LoopAlertDelivery(day: .sound, night: .sound)
         }
@@ -202,7 +218,7 @@ struct LoopAlertDelivery: Codable, Equatable {
     func level(night isNight: Bool) -> LoopAlertLevel { isNight ? night : day }
 
     var isOff: Bool { day == .off && night == .off }
-    var usesAlarm: Bool { day == .alarm || night == .alarm }
+    var usesCritical: Bool { day == .critical || night == .critical }
 
     // MARK: v1 fields, still written for an older Loop
 
@@ -216,7 +232,7 @@ struct LoopAlertDelivery: Codable, Equatable {
         return .never
     }
 
-    /// The v1 fields as v2 levels; lows become alarm where they had sound.
+    /// The v1 fields as v2 levels; lows become critical where they had sound.
     static func legacy(receive: Bool, sound: LoopAlertSound, kind: LoopAlertKind) -> LoopAlertDelivery {
         var value: LoopAlertDelivery
         if !receive {
@@ -229,8 +245,8 @@ struct LoopAlertDelivery: Codable, Equatable {
             }
         }
         if kind.isLow {
-            if value.day == .sound { value.day = .alarm }
-            if value.night == .sound { value.night = .alarm }
+            if value.day == .sound { value.day = .critical }
+            if value.night == .sound { value.night = .critical }
         }
         return value
     }
@@ -238,8 +254,8 @@ struct LoopAlertDelivery: Codable, Equatable {
     /// A delivery as a document (or this app's own storage) holds it: `day`/`night` when present,
     /// otherwise the v1 `receive`/`sound`. Nil when neither can be read.
     static func read(_ raw: [String: Any], kind: LoopAlertKind) -> LoopAlertDelivery? {
-        if let day = (raw["day"] as? String).flatMap(LoopAlertLevel.init(rawValue:)),
-           let night = (raw["night"] as? String).flatMap(LoopAlertLevel.init(rawValue:))
+        if let day = LoopAlertLevel.parse(raw["day"] as? String),
+           let night = LoopAlertLevel.parse(raw["night"] as? String)
         {
             return LoopAlertDelivery(day: day, night: night)
         }
@@ -307,8 +323,8 @@ struct LoopAlertSettings: Codable, Equatable {
         delivery(for: kind).level(night: night.contains(date, calendar: calendar))
     }
 
-    /// Whether any kind is on Alarm by day or by night (AlarmKit is then asked for).
-    var usesAlarm: Bool { isOn && LoopAlertKind.allCases.contains { delivery(for: $0).usesAlarm } }
+    /// Whether any kind is on Critical by day or by night (critical alerts are then asked for).
+    var usesCritical: Bool { isOn && LoopAlertKind.allCases.contains { delivery(for: $0).usesCritical } }
 
     mutating func setNoData(_ value: LoopAlertDelivery) {
         noDataDelivery = value
@@ -328,7 +344,7 @@ struct LoopAlertSettings: Codable, Equatable {
     init() {}
 
     /// Missing keys keep their defaults, so a later field never loses what is stored. A v1
-    /// delivery (receive + sound) is read as levels, lows as alarm.
+    /// delivery (receive + sound) is read as levels, lows as critical.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = LoopAlertSettings()
@@ -421,9 +437,9 @@ enum LoopAlertNightscout {
         return formatter.string(from: date)
     }
 
-    /// `alarmReady`: AlarmKit may ring on this phone, so Loop leaves the melody out of an
-    /// alarm-level push (the alarm plays it) and the two never play on top of each other.
-    static func subscription(settings: LoopAlertSettings, person: String, push: String, now: Date, alarmReady: Bool = false) -> [String: Any] {
+    /// `criticalReady`: iOS lets critical alerts through on this phone (Apple's entitlement and the
+    /// user's permission), so Loop knows a critical push really gets through silent mode.
+    static func subscription(settings: LoopAlertSettings, person: String, push: String, now: Date, criticalReady: Bool = false) -> [String: Any] {
         var delivery: [String: Any] = [:]
         for kind in LoopAlertKind.allCases {
             delivery[kind.rawValue] = settings.delivery(for: kind).json
@@ -438,14 +454,14 @@ enum LoopAlertNightscout {
             "night": ["start": settings.night.start, "end": settings.night.end],
             "delivery": delivery,
             "push": push,
-            "alarmReady": alarmReady,
+            "criticalReady": criticalReady,
         ]
     }
 
     /// What decides whether the subscription must be sent again: everything but the time and the
     /// encrypted part's random nonce, plus what is encrypted.
-    static func fingerprint(settings: LoopAlertSettings, person: String, info: ReturnNotificationInfo, alarmReady: Bool = false) -> String {
-        var parts = ["v2", settings.installID, person, "\(settings.night.start)-\(settings.night.end)", "alarmReady:\(alarmReady)"]
+    static func fingerprint(settings: LoopAlertSettings, person: String, info: ReturnNotificationInfo, criticalReady: Bool = false) -> String {
+        var parts = ["v2", settings.installID, person, "\(settings.night.start)-\(settings.night.end)", "criticalReady:\(criticalReady)"]
         for kind in LoopAlertKind.allCases {
             let value = settings.delivery(for: kind)
             parts.append("\(kind.rawValue):\(value.day.rawValue):\(value.night.rawValue)")
@@ -644,7 +660,11 @@ struct LoopAlertPush: Equatable {
     var by: String?
     /// This phone's level now, as Loop decided it (v2); nil from an older Loop.
     var level: LoopAlertLevel?
-    /// The alert text again, for the alarm screen; falls back to the notification's.
+    /// The melody in `aps.sound`: a file name, or for a critical alert `{critical, name, volume}`.
+    var melody: String?
+    /// `aps.sound` asks for a critical alert.
+    var isCriticalSound: Bool = false
+    /// The alert text again; falls back to the notification's.
     var title: String?
     var body: String?
 
@@ -667,16 +687,20 @@ struct LoopAlertPush: Equatable {
         kind = (raw["kind"] as? String) ?? ""
         self.state = state
         by = raw["by"] as? String
-        level = (raw["level"] as? String).flatMap(LoopAlertLevel.init(rawValue:))
-        let alert = (userInfo["aps"] as? [String: Any])?["alert"] as? [String: Any]
+        level = LoopAlertLevel.parse(raw["level"] as? String)
+        let aps = userInfo["aps"] as? [String: Any]
+        if let sound = aps?["sound"] as? [String: Any] {
+            melody = sound["name"] as? String
+            isCriticalSound = (sound["critical"] as? NSNumber)?.boolValue ?? false
+        } else {
+            melody = aps?["sound"] as? String
+        }
+        let alert = aps?["alert"] as? [String: Any]
         title = (raw["title"] as? String) ?? (alert?["title"] as? String)
         body = (raw["body"] as? String) ?? (alert?["body"] as? String)
     }
 
     var alertKind: LoopAlertKind? { LoopAlertKind(rawValue: kind) }
-
-    /// Firing with this phone on Alarm: an AlarmKit alarm on top of the notification.
-    var wantsAlarm: Bool { state == .firing && level == .alarm }
 }
 
 // MARK: - Confirmations not yet in Nightscout

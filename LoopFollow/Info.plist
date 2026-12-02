@@ -52,8 +52,6 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
-	<key>NSAlarmKitUsageDescription</key>
-	<string>Loop's low and urgent low alerts can ring as an alarm until someone taps, also when the phone is on silent or in Focus.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>This app uses Bluetooth to connect to devices for managing background operations.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

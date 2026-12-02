@@ -21,11 +21,11 @@ enum LoopAlertText {
     static var kindNotLooping: String { String(localized: "Loop not running", table: "LoopAlerts", comment: "Alert kind") }
     static var kindPumpFailure: String { String(localized: "Possible pump failure", table: "LoopAlerts", comment: "Alert kind") }
     static var kindFallingFast: String { String(localized: "Falling fast", table: "LoopAlerts", comment: "Alert kind") }
-    static var levelAlarm: String { String(localized: "Alarm", table: "LoopAlerts", comment: "Delivery level") }
+    static var levelCritical: String { String(localized: "Critical", table: "LoopAlerts", comment: "Delivery level: a critical alert") }
     static var levelSound: String { String(localized: "Sound", table: "LoopAlerts", comment: "Delivery level") }
     static var levelSilent: String { String(localized: "Silent", table: "LoopAlerts", comment: "Delivery level") }
     static var levelOff: String { String(localized: "Off", table: "LoopAlerts", comment: "Delivery level") }
-    static var levelAlarmInfo: String { String(localized: "Plays the melody until someone taps, also when the phone is on silent or in Focus.", table: "LoopAlerts", comment: "Delivery level description: alarm") }
+    static var levelCriticalInfo: String { String(localized: "Notification with the melody that gets through silent mode and Focus, like Dexcom. Needs Apple to have approved critical alerts for the app.", table: "LoopAlerts", comment: "Delivery level description: critical") }
     static var levelSoundInfo: String { String(localized: "Notification with the melody. Silent when the phone is on silent.", table: "LoopAlerts", comment: "Delivery level description: sound") }
     static var levelSilentInfo: String { String(localized: "Notification without sound.", table: "LoopAlerts", comment: "Delivery level description: silent") }
     static var levelOffInfo: String { String(localized: "No notification on this phone.", table: "LoopAlerts", comment: "Delivery level description: off") }
@@ -50,13 +50,11 @@ enum LoopAlertText {
     static var perMinute: String { String(localized: "%@/min", table: "LoopAlerts", comment: "A rate per minute (1: glucose with unit)") }
     static var fallingFastFooter: String { String(localized: "Loop alerts when glucose has fallen this fast over the last 15 minutes. It stays quiet while a low alert is open.", table: "LoopAlerts", comment: "Falling fast rule footer") }
     static var loopNeedsUpdate: String { String(localized: "This Loop doesn't know this alert yet. Update Loop to use it.", table: "LoopAlerts", comment: "A kind Loop's document has no rule for") }
-    static var alarmSection: String { String(localized: "Alarm", table: "LoopAlerts", comment: "Section about AlarmKit permission") }
-    static var alarmAllowed: String { String(localized: "Alarm is allowed", table: "LoopAlerts", comment: "AlarmKit authorized") }
-    static var allowAlarm: String { String(localized: "Allow Alarm", table: "LoopAlerts", comment: "Button asking for AlarmKit permission") }
-    static var alarmDenied: String { String(localized: "Alarm is turned off for LoopFollow.", table: "LoopAlerts", comment: "AlarmKit denied") }
+    static var criticalSection: String { String(localized: "Critical Alerts", table: "LoopAlerts", comment: "Section about critical alerts") }
+    static var criticalOn: String { String(localized: "Critical alerts are on", table: "LoopAlerts", comment: "Critical alerts enabled") }
+    static var criticalNotSupported: String { String(localized: "Apple hasn't approved critical alerts for LoopFollow yet. Until then Critical is an ordinary notification with the melody, which doesn't get through silent mode.", table: "LoopAlerts", comment: "Critical alerts not supported (no entitlement)") }
+    static var criticalOff: String { String(localized: "Critical alerts are turned off", table: "LoopAlerts", comment: "Critical alerts disabled by the user") }
     static var openSettings: String { String(localized: "Open Settings", table: "LoopAlerts", comment: "Button opening iOS settings") }
-    static var alarmUnsupported: String { String(localized: "Alarm needs iOS 26 or later.", table: "LoopAlerts", comment: "AlarmKit not available") }
-    static var alarmFallbackFooter: String { String(localized: "Without alarm, an alert on Alarm comes as a notification with the melody, which is silent when the phone is on silent.", table: "LoopAlerts", comment: "Footer under the alarm permission") }
     static var noDataLevelsFooter: String { String(localized: "LoopFollow checks this itself, because Loop can't alert when Walter's phone is off or without network. It comes as a notification, with or without sound.", table: "LoopAlerts", comment: "No-data section footer") }
     static var confirm: String { String(localized: "Confirm", table: "LoopAlerts", comment: "Button on the Home card: confirm the alert") }
     static var confirmedHere: String { String(localized: "You confirmed %@. Loop is told at its next run.", table: "LoopAlerts", comment: "Card: confirmed on this phone, not yet in Loop's state (1: time)") }

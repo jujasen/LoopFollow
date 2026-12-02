@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Critical alerts for Loop's urgent low and low alerts: add
+	     <key>com.apple.developer.usernotifications.critical-alerts</key><true/>
+	     here once Apple has granted the entitlement (and the App ID has it), not before:
+	     signing fails without it. -->
 	<key>aps-environment</key>
 	<string>development</string>
 	<key>com.apple.developer.aps-environment</key>

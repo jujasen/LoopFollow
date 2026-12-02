@@ -30,7 +30,8 @@ final class LoopAlertStore: ObservableObject {
     @Published private(set) var rulesMessage: String?
     /// Confirmations made here, by episode id, shown at once until Loop's state has them.
     @Published private(set) var localConfirmations: [String: Date] = [:]
-    @Published private(set) var alarmAuthorization: LoopAlertAlarmAuthorization = .unsupported
+    /// Whether iOS lets critical alerts through here (Apple's entitlement and the user's permission).
+    @Published private(set) var criticalAlerts: LoopAlertCriticalStatus = .unknown
 
     private let defaults: UserDefaults
     private var isFetching = false
@@ -41,6 +42,7 @@ final class LoopAlertStore: ObservableObject {
     private static let stateCacheKey = "loopAlertStateDocument"
     private static let ackQueueKey = "loopAlertPendingAcks"
     private static let localConfirmationsKey = "loopAlertLocalConfirmations"
+    private static let criticalAskedKey = "loopAlertCriticalAsked"
     private static let fingerprintKey = "loopAlertSubscriptionFingerprint"
     private static let uploadedAtKey = "loopAlertSubscriptionUploadedAt"
     nonisolated private static let noDataReadingKey = "loopAlertNoDataReading"
@@ -70,32 +72,42 @@ final class LoopAlertStore: ObservableObject {
         if let data = defaults.data(forKey: Self.localConfirmationsKey), let stored = try? JSONDecoder().decode([String: Date].self, from: data) {
             localConfirmations = stored.filter { Date().timeIntervalSince($0.value) < 24 * 3600 }
         }
-        alarmAuthorization = LoopAlertAlarms.authorization
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.didBecomeActive() }
         }
     }
 
-    /// Back in the foreground: unsent confirmations go again, and AlarmKit is asked for when a kind
-    /// is on Alarm and it hasn't been asked yet.
+    /// Back in the foreground: unsent confirmations go again, and whether critical alerts get
+    /// through is checked again (the subscription's `criticalReady` follows it).
     func didBecomeActive() {
-        let authorization = LoopAlertAlarms.authorization
-        if authorization != alarmAuthorization {
-            // `alarmReady` in the subscription follows it.
-            alarmAuthorization = authorization
-            Task { await ensureSubscription() }
-        }
         if !ackQueue.isEmpty {
             Task { await flushAcks() }
         }
-        if settings.usesAlarm, alarmAuthorization == .notDetermined, UIApplication.shared.applicationState == .active {
-            Task { await requestAlarmAuthorization() }
+        Task {
+            let before = criticalAlerts
+            await refreshCriticalAlerts()
+            if settings.usesCritical, criticalAlerts == .disabled, UIApplication.shared.applicationState == .active {
+                await requestCriticalAlerts()
+            }
+            if criticalAlerts != before, before != .unknown {
+                await ensureSubscription()
+            }
         }
     }
 
-    func requestAlarmAuthorization() async {
-        alarmAuthorization = await LoopAlertAlarms.requestAuthorization()
-        await ensureSubscription()
+    func refreshCriticalAlerts() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        criticalAlerts = LoopAlertCriticalStatus(settings.criticalAlertSetting)
+    }
+
+    /// Asks once for critical alerts when a kind is on Critical. iOS shows the question only with
+    /// Apple's entitlement; until then it answers at once and the setting stays not supported.
+    func requestCriticalAlerts() async {
+        guard !defaults.bool(forKey: Self.criticalAskedKey) else { return }
+        defaults.set(true, forKey: Self.criticalAskedKey)
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: NotificationAuthorization.options)
+        await refreshCriticalAlerts()
+        LogManager.shared.log(category: .alarm, message: "Critical alerts: \(criticalAlerts)")
     }
 
     var settings: LoopAlertSettings { Storage.shared.loopAlertSettings.value }
@@ -129,10 +141,13 @@ final class LoopAlertStore: ObservableObject {
         change(&settings)
         guard settings != self.settings else { return }
         let wasOn = self.settings.isOn
-        let askAlarm = settings.usesAlarm && !self.settings.usesAlarm
+        let askCritical = settings.usesCritical && !self.settings.usesCritical
         Storage.shared.loopAlertSettings.value = settings
-        if askAlarm, LoopAlertAlarms.authorization == .notDetermined {
-            Task { await requestAlarmAuthorization() }
+        if askCritical {
+            Task {
+                await refreshCriticalAlerts()
+                if criticalAlerts == .disabled { await requestCriticalAlerts() }
+            }
         }
         if wasOn != settings.isOn {
             LogManager.shared.log(category: .alarm, message: "Loop alerts \(settings.isOn ? "on" : "off")")
@@ -254,9 +269,9 @@ final class LoopAlertStore: ObservableObject {
             return
         }
         let person = personName
-        let alarmReady = LoopAlertAlarms.authorization == .authorized
-        alarmAuthorization = LoopAlertAlarms.authorization
-        let fingerprint = LoopAlertNightscout.fingerprint(settings: settings, person: person, info: info, alarmReady: alarmReady)
+        await refreshCriticalAlerts()
+        let criticalReady = criticalAlerts == .enabled
+        let fingerprint = LoopAlertNightscout.fingerprint(settings: settings, person: person, info: info, criticalReady: criticalReady)
         let uploadedAt = defaults.object(forKey: Self.uploadedAtKey) as? Date
         if !force, fingerprint == defaults.string(forKey: Self.fingerprintKey),
            let uploadedAt, Date().timeIntervalSince(uploadedAt) < 24 * 3600
@@ -269,7 +284,7 @@ final class LoopAlertStore: ObservableObject {
         do {
             let push = try LoopAlertCrypto.encrypt(info, secret: secret)
             let now = Date()
-            let body = try JSONSerialization.data(withJSONObject: LoopAlertNightscout.subscription(settings: settings, person: person, push: push, now: now, alarmReady: alarmReady))
+            let body = try JSONSerialization.data(withJSONObject: LoopAlertNightscout.subscription(settings: settings, person: person, push: push, now: now, criticalReady: criticalReady))
             do {
                 try await send("/api/v1/food/", method: "PUT", body: body)
             } catch SendError.http(let status) where status >= 500 {
@@ -297,10 +312,9 @@ final class LoopAlertStore: ObservableObject {
         acknowledge(alertID: push.id, kind: push.kind)
     }
 
-    /// Confirms an episode (a tap, «Bekreft» on Home, «Åpne» on the alarm): shown here at once,
-    /// kept in a queue that survives a relaunch, and sent until Nightscout has taken it.
+    /// Confirms an episode (a tap on the push, «Bekreft» on Home): shown here at once, kept in a
+    /// queue that survives a relaunch, and sent until Nightscout has taken it.
     func acknowledge(alertID: String, kind: String, now: Date = Date()) {
-        LoopAlertAlarms.silence(kind: kind)
         if localConfirmations[alertID] == nil {
             localConfirmations[alertID] = now
             saveLocalConfirmations()
@@ -478,19 +492,24 @@ final class LoopAlertStore: ObservableObject {
     func didReceive(_ push: LoopAlertPush) {
         Task { await refresh(force: true) }
     }
+}
 
-    /// A push from Loop as it arrives (woken in the background, or shown in the foreground):
-    /// firing on Alarm rings the alarm; someone saw it, or it is over, takes the alarm away.
-    /// Returns whether an alarm rings for it.
-    @discardableResult
-    func handleIncoming(_ push: LoopAlertPush) async -> Bool {
-        switch push.state {
-        case .firing:
-            guard settings.isOn else { return false }
-            return await LoopAlertAlarms.ring(push)
-        case .acknowledged, .ended:
-            LoopAlertAlarms.silence(kind: push.kind)
-            return false
+/// What iOS says about critical alerts for LoopFollow.
+enum LoopAlertCriticalStatus: Equatable {
+    case unknown
+    /// Apple's entitlement is there and the user allowed them: they get through silent and Focus.
+    case enabled
+    /// The entitlement is there, the user turned them off.
+    case disabled
+    /// No entitlement (yet): iOS plays a critical push as an ordinary one with sound.
+    case notSupported
+
+    init(_ setting: UNNotificationSetting) {
+        switch setting {
+        case .enabled: self = .enabled
+        case .disabled: self = .disabled
+        case .notSupported: self = .notSupported
+        @unknown default: self = .unknown
         }
     }
 }

@@ -19,7 +19,7 @@ extension LoopAlertKind {
 extension LoopAlertLevel {
     var name: String {
         switch self {
-        case .alarm: return LoopAlertText.levelAlarm
+        case .critical: return LoopAlertText.levelCritical
         case .sound: return LoopAlertText.levelSound
         case .silent: return LoopAlertText.levelSilent
         case .off: return LoopAlertText.levelOff
@@ -28,7 +28,7 @@ extension LoopAlertLevel {
 
     var info: String {
         switch self {
-        case .alarm: return LoopAlertText.levelAlarmInfo
+        case .critical: return LoopAlertText.levelCriticalInfo
         case .sound: return LoopAlertText.levelSoundInfo
         case .silent: return LoopAlertText.levelSilentInfo
         case .off: return LoopAlertText.levelOffInfo
@@ -110,8 +110,8 @@ enum LoopAlertFormat {
 }
 
 /// «Varsler fra Loop»: the switch and status, your name, the night window, one row per kind (each
-/// opening its own screen with this phone's levels and the rule for everyone), the alarm
-/// permission and LoopFollow's own no-data check. Everything appears once.
+/// opening its own screen with this phone's levels and the rule for everyone), whether critical
+/// alerts get through, and LoopFollow's own no-data check. Everything appears once.
 struct LoopAlertsSettingsView: View {
     @ObservedObject private var store = LoopAlertStore.shared
     @ObservedObject private var stored = Storage.shared.loopAlertSettings
@@ -168,8 +168,8 @@ struct LoopAlertsSettingsView: View {
                     Text(LoopAlertText.alertsSectionFooter)
                 }
 
-                if settings.usesAlarm {
-                    alarmSection
+                if settings.usesCritical {
+                    criticalSection
                 }
 
                 noDataSection
@@ -178,6 +178,7 @@ struct LoopAlertsSettingsView: View {
         .navigationTitle(LoopAlertText.title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            await store.refreshCriticalAlerts()
             await store.refresh(force: true)
             await store.ensureSubscription()
         }
@@ -267,36 +268,29 @@ struct LoopAlertsSettingsView: View {
         }
     }
 
-    // MARK: Alarm permission
+    // MARK: Critical alerts
 
-    private var alarmSection: some View {
+    private var criticalSection: some View {
         Section {
-            switch store.alarmAuthorization {
-            case .authorized:
-                Label(LoopAlertText.alarmAllowed, systemImage: "alarm.fill")
+            switch store.criticalAlerts {
+            case .enabled:
+                Label(LoopAlertText.criticalOn, systemImage: "exclamationmark.triangle.fill")
                     .foregroundColor(.green)
-            case .notDetermined:
-                Button {
-                    Task { await store.requestAlarmAuthorization() }
-                } label: {
-                    Label(LoopAlertText.allowAlarm, systemImage: "alarm")
-                }
-            case .denied:
-                Label(LoopAlertText.alarmDenied, systemImage: "alarm.waves.left.and.right")
+            case .notSupported:
+                Label(LoopAlertText.criticalNotSupported, systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            case .disabled:
+                Label(LoopAlertText.criticalOff, systemImage: "bell.slash")
                     .foregroundColor(.orange)
                 Button(LoopAlertText.openSettings) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
-            case .unsupported:
-                Label(LoopAlertText.alarmUnsupported, systemImage: "alarm")
-                    .foregroundColor(.secondary)
+            case .unknown:
+                ProgressView()
             }
         } header: {
-            Text(LoopAlertText.alarmSection)
-        } footer: {
-            if store.alarmAuthorization != .authorized {
-                Text(LoopAlertText.alarmFallbackFooter)
-            }
+            Text(LoopAlertText.criticalSection)
         }
     }
 

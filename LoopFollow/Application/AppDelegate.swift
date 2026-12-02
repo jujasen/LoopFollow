@@ -54,7 +54,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         UNUserNotificationCenter.current().delegate = self
         // Loop's alerts: the store watches for becoming active, to resend unsent confirmations and
-        // keep the alarm permission in step.
+        // keep the critical-alerts state in step.
         _ = LoopAlertStore.shared
 
         WatchSessionManager.shared.activate()
@@ -143,12 +143,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         LogManager.shared.log(category: .apns, message: "Received remote notification: keys=\(userInfoKeys)")
         RemoteCommandTracker.shared.handleNotification(userInfo: userInfo)
 
-        // An alert from Loop (content-available on every one): firing on Alarm rings the alarm,
-        // someone saw it or it is over stops it. The banner and its melody come from the push.
+        // An alert from Loop (content-available on every one): Loop's state is read again so Home
+        // shows it. The banner and its melody come from the push itself.
         if let push = LoopAlertPush(userInfo: userInfo) {
             Task { @MainActor in
-                await LoopAlertStore.shared.handleIncoming(push)
-                LoopAlertStore.shared.didReceive(push)
+                await LoopAlertStore.shared.refresh(force: true)
+                LogManager.shared.log(category: .alarm, message: "Loop alert \(push.id) \(push.state.rawValue) arrived")
                 completionHandler(.newData)
             }
             return
@@ -330,18 +330,12 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             message: "Will present notification: keys=\(userInfoKeys), interruption=\(content.interruptionLevel.rawValue), title=\(content.title.isEmpty ? "empty" : "set"), body=\(content.body.isEmpty ? "empty" : "set")"
         )
 
-        // An alert from Loop: a banner with its melody while firing (the alarm plays it instead
-        // when one rings); Loop's quiet updates (seen by someone else, over) only replace it in the list.
+        // An alert from Loop: a banner with its melody while firing (a critical one too: its
+        // sound is a dictionary, which iOS plays as set); Loop's quiet updates (seen by someone
+        // else, over) only replace it in the list.
         if let push = LoopAlertPush(userInfo: content.userInfo) {
-            Task { @MainActor in
-                let rings = await LoopAlertStore.shared.handleIncoming(push)
-                LoopAlertStore.shared.didReceive(push)
-                if push.state == .firing {
-                    completionHandler(rings ? [.banner, .list] : [.banner, .sound, .list])
-                } else {
-                    completionHandler([.list])
-                }
-            }
+            MainActor.assumeIsolated { LoopAlertStore.shared.didReceive(push) }
+            completionHandler(push.state == .firing ? [.banner, .sound, .list] : [.list])
             return
         }
 
