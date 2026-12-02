@@ -3,15 +3,18 @@
 
 import SwiftUI
 
-/// The top of Home, laid out like the HUD at the top of Loop's status screen:
-/// the loop ring with its age, and the glucose with trend, delta and age in
-/// large type. The sensor and pod have their own tiles under it.
-/// Pull down on it to refresh, as before.
+/// The top of Home, one card like the top of Loop's status screen: the glucose
+/// with trend and delta in large type, a small loop ring with its age and the
+/// glucose age at the trailing edge, and under a line the four numbers (active
+/// insulin, active carbs, basal and the forecast). The sensor and pod have
+/// their own tiles under it. Pull down on it to refresh, as before.
 /// While the chart is being scrubbed it shows the scrubbed time instead.
 struct HomeHUDCard: View {
     @ObservedObject var infoManager: InfoManager
     /// Nightscout is set up, so there is a loop to show.
     var showsLoop: Bool
+    /// The four numbers under the glucose, or nil without Nightscout.
+    var numbers: HomeNumbersRow?
     var onRefresh: (() -> Void)?
 
     @ObservedObject private var bgText = Observable.shared.bgText
@@ -28,15 +31,25 @@ struct HomeHUDCard: View {
 
     var body: some View {
         ScrollView {
-            HStack(alignment: .center, spacing: 12) {
-                if showsLoop {
-                    loopColumn
+            VStack(spacing: 8) {
+                HStack(alignment: .center, spacing: 10) {
+                    glucoseColumn
+                    Spacer(minLength: 4)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        if showsLoop {
+                            loopColumn
+                        }
+                        glucoseDetail
+                    }
                 }
-                glucoseColumn
-                    .frame(maxWidth: .infinity)
+                statusLines
+                if let numbers {
+                    Divider()
+                    numbers
+                }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.vertical, 10)
         }
         .scrollIndicators(.hidden)
         .refreshable { onRefresh?() }
@@ -60,16 +73,14 @@ struct HomeHUDCard: View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             let lastLoop = (lastLoopTime.value ?? 0) > 0 ? Date(timeIntervalSince1970: lastLoopTime.value ?? 0) : nil
             let freshness = ringFreshness(lastLoop: lastLoop, now: context.date)
-            VStack(spacing: 4) {
-                LoopRingView(freshness: freshness, isOpenLoop: loopStatusText.value == "⏀")
-                    .frame(width: 38, height: 38)
+            HStack(spacing: 5) {
+                LoopRingView(freshness: freshness, isOpenLoop: loopStatusText.value == "⏀", lineWidth: 3)
+                    .frame(width: 16, height: 16)
                 Text(LoopFreshness.ageText(lastLoop: lastLoop, now: context.date))
-                    .font(.caption.weight(.medium).monospacedDigit())
+                    .font(.subheadline.weight(.medium).monospacedDigit())
                     .foregroundStyle(freshness == .stale ? Color.red : .secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
             }
-            .frame(width: 48)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(loopAccessibilityLabel(lastLoop: lastLoop, now: context.date))
         }
@@ -96,65 +107,71 @@ struct HomeHUDCard: View {
     private var glucoseColumn: some View {
         let snapshot = retro.snapshot
         let isStale = snapshot == nil && bgStale.value
-        let unit = UnitSettingsStore.shared.glucoseUnit.rawValue
         let delta = snapshot?.deltaText ?? deltaText.value
-        let detail = snapshot == nil
-            ? [unit, minAgoText.value].filter { !$0.isEmpty }.joined(separator: " · ")
-            : unit
 
-        // The big number's line has room under the digits; the age sits up against them.
-        return VStack(alignment: .center, spacing: -3) {
-            HStack(alignment: .center, spacing: 10) {
-                Text(snapshot?.bgText ?? bgText.value)
-                    .font(.system(size: 84, weight: .black))
-                    .monospacedDigit()
-                    .foregroundStyle(Self.readable(snapshot?.bgColor ?? bgTextColor.value))
-                    .strikethrough(isStale, pattern: .solid, color: .red)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .layoutPriority(1)
-                VStack(alignment: .leading, spacing: -4) {
-                    Text(snapshot?.directionText ?? directionText.value)
-                        .font(.system(size: 50, weight: .black))
-                    if !delta.isEmpty {
-                        Text(delta)
-                            .font(.system(size: 30, weight: .bold))
-                            .monospacedDigit()
-                    }
-                }
+        return HStack(alignment: .center, spacing: 10) {
+            Text(snapshot?.bgText ?? bgText.value)
+                .font(.system(size: 72, weight: .black))
+                .monospacedDigit()
+                .foregroundStyle(Self.readable(snapshot?.bgColor ?? bgTextColor.value))
+                .strikethrough(isStale, pattern: .solid, color: .red)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-            }
-            Text(detail)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-
-            if let snapshot {
-                Label(snapshot.timeText, systemImage: "clock.arrow.circlepath")
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(RetroSnapshot.accent.opacity(0.3)))
-                    .padding(.top, 2)
-            } else {
-                if let state = cgmSensorState.value {
-                    Text("CGM: \(state.summary)")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(HomePalette.warning)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if showsLoop, isNotLooping.value {
-                    Text(loopStatusText.value)
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(.red)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                .layoutPriority(1)
+            VStack(alignment: .leading, spacing: -4) {
+                Text(snapshot?.directionText ?? directionText.value)
+                    .font(.system(size: 40, weight: .black))
+                if !delta.isEmpty {
+                    Text(delta)
+                        .font(.system(size: 24, weight: .bold))
+                        .monospacedDigit()
                 }
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// "mmol/L · 3 min", under the loop ring.
+    private var glucoseDetail: some View {
+        let unit = UnitSettingsStore.shared.glucoseUnit.rawValue
+        let detail = retro.snapshot == nil
+            ? [unit, minAgoText.value].filter { !$0.isEmpty }.joined(separator: " · ")
+            : unit
+        return Text(detail)
+            .font(.footnote.weight(.medium).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    /// The scrubbed time, or what is wrong with the sensor or the loop, across the card.
+    @ViewBuilder
+    private var statusLines: some View {
+        if let snapshot = retro.snapshot {
+            Label(snapshot.timeText, systemImage: "clock.arrow.circlepath")
+                .font(.footnote.weight(.semibold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(RetroSnapshot.accent.opacity(0.3)))
+        } else {
+            if let state = cgmSensorState.value {
+                Text("CGM: \(state.summary)")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(HomePalette.warning)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if showsLoop, isNotLooping.value {
+                Text(loopStatusText.value)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
     }
 
     /// The BG colours from «Color BG Text», with yellow darkened so it can be read on white.

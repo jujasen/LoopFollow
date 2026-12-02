@@ -3,11 +3,11 @@
 
 import SwiftUI
 
-/// Four labelled numbers under the HUD: insulin on board, carbs on board, the
-/// basal rate running now and where Loop expects the glucose in 30 minutes.
-/// Tapping the card opens the full information table, unless it is hidden or
-/// already on Home.
-struct HomeNumbersCard: View {
+/// Four labelled numbers in the glucose card, under the glucose: insulin on
+/// board, carbs on board, the basal rate running now and where Loop expects the
+/// glucose in 30 minutes. Tapping them opens the full information table, unless
+/// it is hidden or already on Home.
+struct HomeNumbersRow: View {
     @ObservedObject var infoManager: InfoManager
     /// The information table is available behind a tap on the card.
     var opensInfoTable: Bool
@@ -44,7 +44,6 @@ struct HomeNumbersCard: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        .homeCard(padding: 10)
         .contentShape(Rectangle())
         .onTapGesture {
             if opensInfoTable { showingInfoTable = true }

@@ -56,10 +56,18 @@ struct MainHomeView: View {
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
 
-            // Loop-style HUD: loop ring, glucose, pod and sensor
+            // One card on top: glucose, a small loop ring, and active insulin,
+            // active carbs, basal and the forecast under them
             HomeHUDCard(
                 infoManager: infoManager,
                 showsLoop: isNightscoutEnabled,
+                numbers: isNightscoutEnabled
+                    ? HomeNumbersRow(
+                        infoManager: infoManager,
+                        opensInfoTable: !hideInfoTable.value && !infoTableOnHome.value,
+                        timeZoneOverride: timeZoneOverride
+                    )
+                    : nil,
                 onRefresh: onRefresh
             )
             .fixedSize(horizontal: false, vertical: true)
@@ -74,15 +82,6 @@ struct MainHomeView: View {
             }
 
             if isNightscoutEnabled {
-                // Active insulin, active carbs, basal and the forecast
-                HomeNumbersCard(
-                    infoManager: infoManager,
-                    opensInfoTable: !hideInfoTable.value && !infoTableOnHome.value,
-                    timeZoneOverride: timeZoneOverride
-                )
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .padding(.bottom, 8)
-
                 // The full information table, for those who keep it on Home
                 if !hideInfoTable.value && infoTableOnHome.value {
                     HomeInfoTableCard(infoManager: infoManager, timeZoneOverride: timeZoneOverride)
