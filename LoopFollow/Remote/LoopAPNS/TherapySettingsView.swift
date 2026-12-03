@@ -112,6 +112,7 @@ struct TherapySettingsView: View {
                         scheduleSection(.carbRatio)
                         scheduleSection(.insulinSensitivity)
                         scheduleSection(.basalRate)
+                        sharedSettingsSection
                     } else {
                         dosingSection
                         glucoseSafetyLimitSection
@@ -309,6 +310,35 @@ struct TherapySettingsView: View {
                 isChanged: isChanged(.glucoseSafetyLimit)
             ) {
                 editGlucoseValue(.glucoseSafetyLimit, value: draft.suspendThreshold) { draft.suspendThreshold = $0 }
+            }
+        }
+    }
+
+    /// On a set's screen: the settings the two sets share, read-only, with a way to Loop's full settings.
+    /// Correction range, safety limit and pre-meal are the same for both sets.
+    private var sharedSettingsSection: some View {
+        Section(
+            header: Text("Same for Both Sets"),
+            footer: Text("The correction range, safety limit and pre-meal range are not part of a set. Change them in all of Loop's settings.")
+        ) {
+            if original.correctionRanges.isEmpty {
+                LabeledContent(TherapySetting.correctionRange.title, value: String(localized: "Unknown"))
+            }
+            ForEach(original.correctionRanges) { entry in
+                LabeledContent(
+                    original.correctionRanges.count > 1
+                        ? "\(TherapySetting.correctionRange.title) \(TherapySchedule.timeString(entry.start))"
+                        : TherapySetting.correctionRange.title,
+                    value: TherapySchedule.formatRange(entry.low, entry.high, digits: glucoseDigits) + " " + glucoseUnitLabel
+                )
+            }
+            LabeledContent(TherapySetting.glucoseSafetyLimit.title, value: original.suspendThreshold.map { glucose($0) } ?? String(localized: "Unknown"))
+            LabeledContent(
+                TherapySetting.preMealRange.title,
+                value: original.preMealRange.map { TherapySchedule.formatRange($0.lowerBound, $0.upperBound, digits: glucoseDigits) + " " + glucoseUnitLabel } ?? String(localized: "Unknown")
+            )
+            NavigationLink(destination: TherapySettingsView()) {
+                Text("All of Loop's Settings")
             }
         }
     }

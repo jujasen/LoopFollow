@@ -1065,6 +1065,16 @@
         }
       }
     },
+    "All of Loop's Settings": {
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Loop-innstillingene"
+          }
+        }
+      }
+    },
     "Ambulatory Glucose Profile (AGP)": {
       "localizations": {
         "nb": {
@@ -5923,6 +5933,16 @@
         }
       }
     },
+    "Same for Both Sets": {
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Felles for begge settene"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "nb": {
@@ -7023,6 +7043,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Det er API-hemmeligheten din – lag et skrivebeskyttet token"
+          }
+        }
+      }
+    },
+    "The correction range, safety limit and pre-meal range are not part of a set. Change them in all of Loop's settings.": {
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korreksjonsområde, sikkerhetsgrense og område før måltid er ikke en del av settene. Endre dem i alle Loop-innstillingene."
           }
         }
       }

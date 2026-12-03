@@ -128,7 +128,10 @@ struct HomeHUDCard: View {
                 }
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            // Always at full size: with four characters (12,3) the column was squeezed until
+            // the arrow was cut away. The value shrinks instead.
+            .fixedSize()
+            .layoutPriority(2)
         }
         .accessibilityElement(children: .combine)
     }
