@@ -43,7 +43,10 @@ struct LoopInsightView: View {
 
     private var content: some View {
         List {
-            if let status, let analysis = status.analysis {
+            if let status, let board = status.board, board.version <= InsightBoard.currentVersion {
+                // A Loop from 3 December 2026 on: the same board as in Loop.
+                v3Sections(status, board)
+            } else if let status, let analysis = status.analysis {
                 // A Loop from 28 November 2026 on: the rebuilt insight.
                 v2Sections(status, analysis)
             } else {
@@ -1139,6 +1142,69 @@ extension LoopInsightView {
                 }
             }
         }
+    }
+
+    // MARK: The board (3 December 2026)
+
+    @ViewBuilder
+    func v3Sections(_ status: LoopInsightStatus, _ board: InsightBoard) -> some View {
+        InsightBoardSections(
+            board: board,
+            activate: { sendActivation("activate", id: $0.id) },
+            undo: { sendActivation("undo", id: $0.id) },
+            progress: { boardProgress($0) }
+        )
+        if let sendProblem {
+            Section {
+                Text(sendProblem).font(.footnote).foregroundColor(.orange)
+            }
+        }
+        if let dayProfiles = status.dayProfiles, dayProfiles.enabled {
+            v2DayProfilesSection(dayProfiles)
+        }
+        Section {
+            DisclosureGroup {
+                if let accuracy = status.accuracy, !accuracy.lines.isEmpty {
+                    Text(String(localized: "Each assessment is checked three hours later against what happened. Your comments go to the AI next time.", table: "LoopInsight", comment: "Insight accuracy: how assessments are checked"))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    ForEach(accuracy.lines, id: \.kind) { line in
+                        LabeledValue(
+                            label: LoopInsightNowText.kindName(line.kind),
+                            value: String(format: String(localized: "%1$d · right %2$d · wrong %3$d", table: "LoopInsight", comment: "Insight accuracy: assessments of a kind, right and wrong (1: count)(2: right)(3: wrong)"), line.count, line.right, line.wrong)
+                        )
+                    }
+                    if accuracy.helpful + accuracy.notHelpful > 0 {
+                        LabeledValue(label: String(localized: "Your rating", table: "LoopInsight", comment: "Insight accuracy: the family's thumbs up and down"), value: "👍 \(accuracy.helpful) · 👎 \(accuracy.notHelpful)")
+                    }
+                } else {
+                    Text(String(localized: "Nothing checked yet.", table: "LoopInsight", comment: "Insight accuracy: no assessments yet"))
+                        .foregroundColor(.secondary)
+                }
+            } label: {
+                Text(String(localized: "How the Assessments Have Gone", table: "LoopInsight", comment: "Insight: folded section of how the assessments of now have gone"))
+            }
+        }
+        if let profile = status.profile {
+            v2AboutSection(profile)
+        }
+        if let dayProfiles = status.dayProfiles, !dayProfiles.enabled {
+            v2DayProfilesSection(dayProfiles)
+        }
+    }
+
+    /// How a change sent from here is going, from what Loop has answered.
+    private func boardProgress(_ change: InsightBoard.Change) -> InsightBoardChangeProgress {
+        let id = change.id
+        let result = status?.remoteActivation.flatMap { $0.target == id ? $0 : nil }
+        func sentAt(_ action: String) -> Date? { activationSent[action + "-" + id] }
+        func answered(after date: Date) -> Bool { result.map { $0.date > date.addingTimeInterval(-60) } ?? false }
+        if let result, !result.ok, Date().timeIntervalSince(result.date) < 3600, sentAt(result.action).map({ answered(after: $0) }) ?? true {
+            return .failed(result.message ?? String(localized: "Loop didn't change the setting.", table: "LoopInsight", comment: "Insight: Loop turned down a suggestion sent from LoopFollow, without a reason"))
+        }
+        if let date = sentAt("activate"), change.state == .open, !answered(after: date) { return .sent }
+        if let date = sentAt("undo"), change.state == .done, !answered(after: date) { return .sent }
+        return .idle
     }
 
     /// «Activate» or «Undo» for a suggestion, when Loop can take it from here.

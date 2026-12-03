@@ -256,6 +256,8 @@ struct LoopInsightStatus: Codable, Equatable {
     var dayProfiles: LoopInsightDayProfiles?
     /// From a Loop of 1 December 2026 or later: how the last «Activate» or «Undo» sent from here went.
     var remoteActivation: LoopInsightRemoteActivation?
+    /// From a Loop of 3 December 2026 or later: the insight exactly as Loop shows it (InsightBoard.swift).
+    var board: InsightBoard?
 
     init(longTerm: LoopInsightLongTerm? = nil, today: LoopInsightToday? = nil, longTermText: LoopInsightText? = nil, todayText: LoopInsightText? = nil, dataUpdatedAt: Date? = nil, lastError: String? = nil) {
         self.longTerm = longTerm
@@ -283,6 +285,7 @@ struct LoopInsightStatus: Codable, Equatable {
         profile = try? container.decodeIfPresent(LoopInsightProfile.self, forKey: .profile)
         dayProfiles = try? container.decodeIfPresent(LoopInsightDayProfiles.self, forKey: .dayProfiles)
         remoteActivation = try? container.decodeIfPresent(LoopInsightRemoteActivation.self, forKey: .remoteActivation)
+        board = try? container.decodeIfPresent(InsightBoard.self, forKey: .board)
     }
 }
 

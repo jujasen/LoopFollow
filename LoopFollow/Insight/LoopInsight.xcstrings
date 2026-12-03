@@ -21,12 +21,32 @@
         }
       }
     },
+    "How the Assessments Have Gone": {
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvordan vurderingene har truffet"
+          }
+        }
+      }
+    },
     "In use now": {
       "localizations": {
         "nb": {
           "stringUnit": {
             "state": "translated",
             "value": "I bruk nå"
+          }
+        }
+      }
+    },
+    "Nothing checked yet.": {
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingenting sjekket ennå."
           }
         }
       }
