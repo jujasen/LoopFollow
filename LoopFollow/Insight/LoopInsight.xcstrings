@@ -1582,6 +1582,116 @@
           }
         }
       }
+    },
+    "The set today": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settet i dag"
+          }
+        }
+      }
+    },
+    "The set tomorrow": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settet i morgen"
+          }
+        }
+      }
+    },
+    "One Set": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett sett"
+          }
+        }
+      }
+    },
+    "The same settings every day. Choose Kindergarten or Home to keep one set for each: only 06–17 can differ, and both start as a copy of the settings now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samme innstillinger hver dag. Velg Barnehage eller Hjemme for å ha ett sett for hver: bare 06–17 kan være ulikt, og begge starter som en kopi av innstillingene nå."
+          }
+        }
+      }
+    },
+    "Use One Set?": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruke ett sett?"
+          }
+        }
+      }
+    },
+    "Use One Set": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruk ett sett"
+          }
+        }
+      }
+    },
+    "Loop keeps the settings in use now. The other set is forgotten.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop beholder innstillingene som brukes nå. Det andre settet glemmes."
+          }
+        }
+      }
+    },
+    "Kindergarten Days": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barnehagedager"
+          }
+        }
+      }
+    },
+    "Changed in Loop's insight.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endres i innsikten i Loop."
+          }
+        }
+      }
+    },
+    "About the Insight": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om innsikten"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

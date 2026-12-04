@@ -52,6 +52,13 @@ struct LoopAPNSCarbsView: View {
     private let maxAllowedAbsorptionTime = 8.0
 
     @FocusState private var carbsFieldIsFocused: Bool
+    @State private var expandedRow: MealRow?
+    @State private var showEmojiPicker = false
+
+    /// The time and the absorption open under their buttons, one at a time.
+    private enum MealRow {
+        case time, absorption
+    }
 
     private struct SentMealCommand: Identifiable {
         let id: String
@@ -169,9 +176,6 @@ struct LoopAPNSCarbsView: View {
                         Button(String(localized: "Cancel", table: "MealBolus")) {
                             presentationMode.wrappedValue.dismiss()
                         }
-                    }
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        favoritesMenu
                     }
                 }
             }
@@ -348,60 +352,69 @@ struct LoopAPNSCarbsView: View {
 
     // MARK: - Step 1: the meal
 
+    /// As on Loop's carb screen: the usual foods first, then "something else" to ask the AI,
+    /// then one card with the amount, the time, the absorption, the emoji and the name.
     private var mealForm: some View {
-        Form {
-            favoriteFoodsSection
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                VStack(spacing: 16) {
+                    usualFoodsCard
 
-            // The AI estimate fills in the fields under it.
-            MealEstimateSection(
-                model: mealEstimate,
-                onSaveFavorite: openFavoriteEditor,
-                isSavedAsFavorite: selectedFavoriteFood != nil
-            )
-
-            Section {
-                BigAmountRow(
-                    label: String(localized: "Carbohydrates", table: "MealBolus"),
-                    quantity: $carbsAmount,
-                    unit: .gram(),
-                    unitText: String(localized: "g", table: "MealBolus", comment: "Grams after the carb field"),
-                    color: .systemGreen,
-                    maxLength: 4,
-                    minValue: HKQuantity(unit: .gram(), doubleValue: 1.0),
-                    maxValue: Storage.shared.maxCarbs.value,
-                    isFocused: $carbsFieldIsFocused,
-                    onValidationError: { message in
-                        alertMessage = message
-                        alertType = .error
-                        showAlert = true
+                    if mealEstimate.isAvailable {
+                        somethingElseCard
                     }
-                )
 
-                timeRow
+                    VStack(alignment: .leading, spacing: 6) {
+                        mainCard
 
-                HStack(spacing: 8) {
-                    Text("Food", tableName: "MealBolus")
-                    Spacer()
-                    if !foodEmoji.isEmpty {
-                        Text(foodEmoji)
+                        Text(offersMealBolus
+                            ? String(localized: "The next screen shows what Loop will give as a bolus for this meal. Nothing is sent until you tap «Save and deliver».", table: "MealBolus")
+                            : String(localized: "This Loop can't take a meal and its bolus as one command yet, so the carbs are sent on their own. Send the bolus afterwards from Bolus.", table: "MealBolus"))
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 10)
+
+                        // Room for the floating "Done" above the keyboard, so it covers nothing.
+                        Color.clear.frame(height: carbsFieldIsFocused ? 40 : 0)
                     }
-                    TextField(String(localized: "Optional", table: "MealBolus", comment: "Placeholder of the food name field"), text: $foodName)
-                        .multilineTextAlignment(.trailing)
-                        .foregroundColor(.secondary)
-                        .submitLabel(.done)
-                        // Hugs the name, so the emoji sits right in front of it.
-                        .fixedSize(horizontal: true, vertical: false)
+                    .id(Self.mainCardID)
+
+                    if isTOTPBlocked && showTOTPWarning && !offersMealBolus {
+                        TOTPBlockedSection()
+                    }
                 }
-
-                absorptionRow
-            } footer: {
-                Text(offersMealBolus
-                    ? String(localized: "The next screen shows what Loop will give as a bolus for this meal. Nothing is sent until you tap «Save and deliver».", table: "MealBolus")
-                    : String(localized: "This Loop can't take a meal and its bolus as one command yet, so the carbs are sent on their own. Send the bolus afterwards from Bolus.", table: "MealBolus"))
+                .padding(.horizontal)
+                .padding(.vertical, 8)
             }
-
-            if isTOTPBlocked && showTOTPWarning && !offersMealBolus {
-                TOTPBlockedSection()
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: carbsFieldIsFocused) { _, isFocused in
+                guard isFocused else { return }
+                // The whole card above the keyboard once it is up.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        scrollProxy.scrollTo(Self.mainCardID, anchor: .bottom)
+                    }
+                }
+            }
+        }
+        // A tap anywhere but a text field puts the keyboard away, as does "Done" above it.
+        .background(KeyboardDismissOnTapOutside())
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button {
+                    KeyboardDismissOnTapOutside.dismissKeyboard()
+                } label: {
+                    Text("Done", tableName: "MealBolus", comment: "Button above the keyboard that puts it away")
+                        .fontWeight(.semibold)
+                }
+            }
+        }
+        .sheet(isPresented: $showEmojiPicker) {
+            FoodEmojiPicker(selected: foodEmoji) { picked in
+                foodEmoji = picked
+                showEmojiPicker = false
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -427,6 +440,132 @@ struct LoopAPNSCarbsView: View {
         }
     }
 
+    private static let mainCardID = "mainCard"
+
+    /// Anything not among the usual foods: typed, asked or photographed. The answer fills in
+    /// the card under it.
+    private var somethingElseCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Image(systemName: "sparkles")
+                Text("Something else? Type it or take a photo", tableName: "MealBolus", comment: "Title of the AI card under the usual foods on the meal screen")
+                    .textCase(.uppercase)
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(MealEstimateStyle.gradient)
+            .padding(.horizontal, 10)
+
+            MealEstimateCard(model: mealEstimate, onSaveFavorite: openFavoriteEditor, isSavedAsFavorite: selectedFavoriteFood != nil)
+                .padding(12)
+                .background(MealEstimateStyle.rowBackground)
+
+            if mealEstimate.estimate != nil {
+                Text("AI estimate — check the numbers before you continue.", tableName: "MealEstimate", comment: "Reminder under the meal estimate that the numbers must be reviewed")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 10)
+            }
+        }
+    }
+
+    /// The amount large in the middle, the time and the absorption as two buttons that each
+    /// open their setting under them, and the emoji and name at the bottom.
+    private var mainCard: some View {
+        VStack(spacing: 12) {
+            BigCarbField(
+                quantity: Binding(
+                    get: {
+                        let grams = carbsAmount.doubleValue(for: .gram())
+                        return grams > 0 ? grams : nil
+                    },
+                    set: { carbsAmount = HKQuantity(unit: .gram(), doubleValue: $0 ?? 0) }
+                ),
+                label: String(localized: "Carbs", table: "MealBolus"),
+                isFocused: $carbsFieldIsFocused
+            )
+
+            HStack(spacing: 10) {
+                MealDetailButton(systemImage: "clock", text: timeText, isOpen: expandedRow == .time) {
+                    expandedRow = expandedRow == .time ? nil : .time
+                }
+                MealDetailButton(systemImage: "hourglass", text: MealAbsorption.shortText(hours: absorptionTimeValue), isOpen: expandedRow == .absorption) {
+                    expandedRow = expandedRow == .absorption ? nil : .absorption
+                }
+            }
+
+            if expandedRow == .time {
+                Divider()
+                timeRow
+                    .transition(.opacity)
+            }
+
+            if expandedRow == .absorption {
+                Divider()
+                absorptionRow
+                    .transition(.opacity)
+            }
+
+            Divider()
+
+            nameSection
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
+        .animation(.easeInOut(duration: 0.2), value: expandedRow)
+    }
+
+    private var timeText: String {
+        if let consumedDate {
+            return consumedDate.formatted(Date.FormatStyle().hour().minute())
+        }
+        return String(localized: "Now", table: "MealBolus", comment: "The meal's time when it is now")
+    }
+
+    /// The emoji, chosen from a list of food emojis, and the name. Both optional, always there.
+    /// While the meal is not a favorite, it offers to save it as one.
+    private var nameSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Button {
+                    showEmojiPicker = true
+                } label: {
+                    MealEmojiButtonLabel(emoji: foodEmoji)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Emoji", tableName: "MealBolus", comment: "Accessibility label of the meal emoji button"))
+
+                TextField(String(localized: "Name (optional)", table: "MealBolus", comment: "Placeholder of the meal name field"), text: $foodName)
+                    .submitLabel(.done)
+                    .padding(.horizontal, 12)
+                    .frame(height: 44)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(.tertiarySystemFill))
+                    )
+            }
+
+            if carbsValue > 0, selectedFavoriteFood == nil {
+                Button(action: openFavoriteEditor) {
+                    Label(saveFavoriteTitle, systemImage: "star")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
+                .padding(.top, 2)
+            }
+        }
+    }
+
+    private var saveFavoriteTitle: String {
+        let name = foodName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty {
+            return String(localized: "Save as favorite food", table: "MealBolus", comment: "Button on the meal screen saving the meal as a favorite food")
+        }
+        return String(format: String(localized: "Save “%@” as a favorite?", table: "MealBolus", comment: "Suggestion under the meal name to save it as a favorite food (1: the meal's name)"), name)
+    }
+
     private var timeRow: some View {
         HStack(spacing: 8) {
             Text("Time")
@@ -444,16 +583,10 @@ struct LoopAPNSCarbsView: View {
                 pickedDate = consumedDate ?? Date()
                 showDatePickerSheet = true
             } label: {
-                Group {
-                    if let consumedDate {
-                        Text(consumedDate, format: Date.FormatStyle().hour().minute())
-                    } else {
-                        Text("Now", tableName: "MealBolus", comment: "The meal's time when it is now")
-                    }
-                }
-                .font(.body.weight(.semibold).monospacedDigit())
-                .foregroundColor(.primary)
-                .frame(minWidth: 52)
+                Text(timeText)
+                    .font(.body.weight(.semibold).monospacedDigit())
+                    .foregroundColor(.primary)
+                    .frame(minWidth: 52)
             }
             .buttonStyle(.plain)
 
@@ -468,28 +601,36 @@ struct LoopAPNSCarbsView: View {
         }
     }
 
+    /// Fast, medium and slow as buttons, with the examples and "Other time…" under them.
     private var absorptionRow: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("How fast is it absorbed?", tableName: "MealBolus")
-            Picker(String(localized: "Absorption", table: "MealBolus"), selection: Binding(
-                get: { absorptionPreset },
-                set: { preset in
-                    guard let preset else { return }
-                    setAbsorptionTime(hours: preset.minutes / 60, minutes: preset.minutes % 60)
-                    // As the emoji buttons did: the speed tapped is what the graph shows, unless the
-                    // meal has its own emoji.
-                    if foodEmoji.isEmpty || MealAbsorption.allCases.contains(where: { $0.emoji == foodEmoji }) {
-                        foodEmoji = preset.emoji
-                    }
-                }
-            )) {
+            HStack(spacing: 8) {
                 ForEach(MealAbsorption.allCases) { preset in
-                    Text(preset.title + " " + MealAbsorption.shortText(hours: Double(preset.minutes) / 60))
-                        .tag(Optional(preset))
+                    let isChosen = absorptionPreset == preset
+                    Button {
+                        setAbsorptionTime(hours: preset.minutes / 60, minutes: preset.minutes % 60)
+                    } label: {
+                        VStack(spacing: 1) {
+                            Text(preset.title)
+                                .font(.subheadline.weight(.semibold))
+                            Text(MealAbsorption.shortText(hours: Double(preset.minutes) / 60))
+                                .font(.caption)
+                                .foregroundColor(isChosen ? .accentColor : .secondary)
+                        }
+                        .foregroundColor(isChosen ? .accentColor : .primary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(isChosen ? Color.accentColor.opacity(0.14) : Color(.tertiarySystemFill))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(isChosen ? Color.accentColor : .clear, lineWidth: 1.5)
+                        )
+                    }
+                    .buttonStyle(.plain)
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
 
             HStack {
                 if let absorptionPreset {
@@ -507,7 +648,6 @@ struct LoopAPNSCarbsView: View {
             }
             .font(.footnote)
         }
-        .padding(.vertical, 4)
     }
 
     // MARK: - Sending
@@ -721,41 +861,56 @@ extension LoopAPNSCarbsView {
         return favoriteFoods.value.first(where: { $0.id == selectedFavoriteFoodID })
     }
 
-    /// Saved meals: one tap fills in carbs, food type and absorption time. Nothing is sent
-    /// until the entry is reviewed and confirmed, exactly as with a typed entry.
+    /// The six foods he eats most, as small tiles three across, with "All" by the title. One
+    /// tap fills in carbs, emoji, name and absorption time. Nothing is sent until the meal is
+    /// reviewed and confirmed, exactly as with a typed entry.
     @ViewBuilder
-    private var favoriteFoodsSection: some View {
+    private var usualFoodsCard: some View {
         if favoriteFoods.value.isEmpty {
-            Section {
-                NavigationLink {
-                    FavoriteFoodsView()
-                } label: {
-                    Label(String(localized: "Add favorite foods"), systemImage: "star")
-                }
+            NavigationLink {
+                FavoriteFoodsView()
+            } label: {
+                Label(String(localized: "Add favorite foods"), systemImage: "star")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color(.secondarySystemGroupedBackground))
+                    )
             }
         } else {
-            Section(header: Text("Favorite Foods")) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(quickPickFavorites) { food in
-                            favoriteFoodControl(for: food)
-                        }
-                        Button {
-                            showFavoriteFoodPicker = true
-                        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("What he usually eats", tableName: "MealBolus", comment: "Title above the most eaten favorite foods on the meal screen")
+                        .textCase(.uppercase)
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+
+                    Spacer()
+
+                    Button {
+                        showFavoriteFoodPicker = true
+                    } label: {
+                        HStack(spacing: 2) {
                             Text("All", tableName: "MealBolus", comment: "Chip that opens all favorite foods")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(Color(.tertiarySystemFill)))
+                            Image(systemName: "chevron.forward")
+                                .font(.caption.weight(.semibold))
                         }
-                        .buttonStyle(.plain)
-                        .foregroundColor(.accentColor)
+                        .font(.subheadline.weight(.medium))
                     }
-                    .padding(.vertical, 2)
                 }
-                .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                .listRowBackground(Color.clear)
+                .padding(.horizontal, 10)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+                    ForEach(quickPickFavorites.prefix(6)) { food in
+                        favoriteFoodControl(for: food)
+                    }
+                }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Color(.secondarySystemGroupedBackground))
+                )
             }
             .task {
                 await FavoriteFoodUsage.seedIfNeeded()
@@ -764,32 +919,17 @@ extension LoopAPNSCarbsView {
         }
     }
 
-    /// Saving what is on screen as a favorite, and editing them, in the top bar.
-    private var favoritesMenu: some View {
-        Menu {
-            Button {
-                openFavoriteEditor()
-            } label: {
-                Label("Save as favorite food", systemImage: "star")
-            }
-            .disabled(carbsAmount.doubleValue(for: .gram()) <= 0)
-
-            Button {
-                showFavoriteFoodPicker = true
-            } label: {
-                Label("Browse all favorites", systemImage: "list.bullet")
-            }
-            .disabled(favoriteFoods.value.isEmpty)
-        } label: {
-            Image(systemName: "star.circle")
-        }
-        .accessibilityLabel(Text("Favorite Foods"))
-    }
-
     @ViewBuilder
     private func favoriteFoodControl(for food: StoredFavoriteFood) -> some View {
         let isSelected = selectedFavoriteFoodID == food.id
         let selectedPortion = isSelected ? food.portion(withID: selectedPortionID) : nil
+        let detail: String = {
+            if let selectedPortion { return selectedPortion.carbsString }
+            if food.hasMultiplePortions {
+                return String(format: String(localized: "%lld sizes", table: "MealBolus", comment: "Number of amounts on a favorite food tile (1: count)"), food.portions.count)
+            }
+            return food.defaultPortion.carbsString
+        }()
 
         if food.hasMultiplePortions {
             Menu {
@@ -807,13 +947,13 @@ extension LoopAPNSCarbsView {
                     }
                 }
             } label: {
-                FavoriteFoodChip(food: food, selectedPortion: selectedPortion, isSelected: isSelected)
+                FavoriteFoodTile(food: food, detail: detail, isSelected: isSelected)
             }
         } else {
             Button {
                 toggleFavoriteFood(food)
             } label: {
-                FavoriteFoodChip(food: food, selectedPortion: selectedPortion, isSelected: isSelected)
+                FavoriteFoodTile(food: food, detail: detail, isSelected: isSelected)
             }
             .buttonStyle(.plain)
         }

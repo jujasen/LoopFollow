@@ -29,6 +29,7 @@ struct LoopInsightView: View {
     @State private var newNote = ""
     /// The day set being edited.
     @State var editingSet: DaySetTarget?
+    @State var confirmsOneSet = false
     /// When «Activate» or «Undo» was sent for a suggestion, by "activate-<id>" or "undo-<id>".
     @State var activationSent: [String: Date] = [:]
 
@@ -1018,7 +1019,7 @@ extension LoopInsightView {
 
     // MARK: About him
 
-    private func v2AboutSection(_ profile: LoopInsightProfile) -> some View {
+    private func v2AboutSection(_ profile: LoopInsightProfile, showsKindergarten: Bool = true) -> some View {
         Section {
             ForEach(profile.proposed) { note in
                 VStack(alignment: .leading, spacing: 8) {
@@ -1067,7 +1068,7 @@ extension LoopInsightView {
                 }
                 .disabled(newNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            if !profile.kindergartenMeals.isEmpty {
+            if showsKindergarten, !profile.kindergartenMeals.isEmpty {
                 LabeledValue(
                     label: String(localized: "Kindergarten", table: "LoopInsight", comment: "Insight profile: header of kindergarten days and meals"),
                     value: Self.weekdays(profile.kindergartenWeekdays) + " · " + profile.kindergartenMeals.sorted { $0.minuteOfDay < $1.minuteOfDay }.map { String(format: "%02d:%02d", $0.minuteOfDay / 60, $0.minuteOfDay % 60) }.joined(separator: ", ")
@@ -1089,8 +1090,8 @@ extension LoopInsightView {
     }
 
     static func weekdays(_ days: [Int]) -> String {
-        let symbols = Calendar.current.veryShortWeekdaySymbols
-        return days.sorted { ($0 + 5) % 7 < ($1 + 5) % 7 }.compactMap { (1 ... 7).contains($0) ? symbols[$0 - 1] : nil }.joined(separator: " ")
+        let symbols = Calendar.current.shortWeekdaySymbols
+        return days.sorted { ($0 + 5) % 7 < ($1 + 5) % 7 }.compactMap { (1 ... 7).contains($0) ? String(symbols[$0 - 1].prefix(2)) : nil }.joined(separator: " ")
     }
 
     // MARK: Feedback
@@ -1148,20 +1149,27 @@ extension LoopInsightView {
 
     @ViewBuilder
     func v3Sections(_ status: LoopInsightStatus, _ board: InsightBoard) -> some View {
+        // In groups since 4 December 2026, as in Loop: now; the settings with the choice of set
+        // and the kindergarten days at the top; how it has gone; about him; about the insight.
         InsightBoardSections(
             board: board,
             activate: { sendActivation("activate", id: $0.id) },
             undo: { sendActivation("undo", id: $0.id) },
-            progress: { boardProgress($0) }
+            progress: { boardProgress($0) },
+            setup: {
+                if let dayProfiles = status.dayProfiles {
+                    v3SetSetup(dayProfiles, profile: status.profile)
+                }
+            },
+            afterNow: { EmptyView() }
         )
         if let sendProblem {
             Section {
                 Text(sendProblem).font(.footnote).foregroundColor(.orange)
             }
         }
-        if let dayProfiles = status.dayProfiles, dayProfiles.enabled {
-            // The board shows both sets next to its suggestions since 4 December 2026.
-            v2DayProfilesSection(dayProfiles, showsComparison: board.sets == nil)
+        if let profile = status.profile {
+            v2AboutSection(profile, showsKindergarten: status.dayProfiles == nil)
         }
         Section {
             DisclosureGroup {
@@ -1185,12 +1193,104 @@ extension LoopInsightView {
             } label: {
                 Text(String(localized: "How the Assessments Have Gone", table: "LoopInsight", comment: "Insight: folded section of how the assessments of now have gone"))
             }
+        } header: {
+            Text(String(localized: "About the Insight", table: "LoopInsight", comment: "Insight: header of how the assessments have gone"))
         }
-        if let profile = status.profile {
-            v2AboutSection(profile)
+    }
+
+    /// The rows about the sets at the top of the settings: which set Loop uses (or one set for
+    /// every day), the kindergarten days that decide it, and changing each set.
+    @ViewBuilder
+    func v3SetSetup(_ sets: LoopInsightDayProfiles, profile: LoopInsightProfile?) -> some View {
+        let selection = sets.enabled ? sets.wanted : "one"
+        VStack(alignment: .leading, spacing: 8) {
+            Text(sets.forTomorrow
+                ? String(localized: "The set tomorrow", table: "LoopInsight", comment: "Insight settings: which set Loop uses tomorrow (after 17:00)")
+                : String(localized: "The set today", table: "LoopInsight", comment: "Insight settings: which set Loop uses today"))
+                .font(.subheadline.weight(.semibold))
+            Picker(selection: Binding(
+                get: { selection },
+                set: { choice in
+                    switch choice {
+                    case "one":
+                        if sets.enabled { confirmsOneSet = true }
+                    default:
+                        if sets.enabled {
+                            send("day-" + choice, action: "day", text: choice == sets.planned ? "auto" : choice)
+                        } else {
+                            send("day-on", action: "day", text: "on")
+                        }
+                    }
+                }
+            )) {
+                Text(verbatim: LoopInsightDayProfiles.name("kindergarten")).tag("kindergarten")
+                Text(verbatim: LoopInsightDayProfiles.name("home")).tag("home")
+                Text(String(localized: "One Set", table: "LoopInsight", comment: "Insight settings: the same settings every day, no kindergarten and home sets")).tag("one")
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.segmented)
+
+            if !sets.enabled {
+                Text(String(localized: "The same settings every day. Choose Kindergarten or Home to keep one set for each: only 06–17 can differ, and both start as a copy of the settings now.", table: "LoopInsight", comment: "Insight settings: what one set means and what choosing a set does"))
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if sets.chosen != nil {
+                Text(String(format: String(localized: "Chosen; the weekday says %@.", table: "LoopInsight", comment: "Day sets: the set was chosen against the weekday (1: set name)"), LoopInsightDayProfiles.name(sets.planned)))
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
+            if let error = sets.lastError, sets.enabled, sets.active != sets.wanted {
+                Text(String(format: String(localized: "Loop could not change set: %@. It tries again in ten minutes.", table: "LoopInsight", comment: "Day sets: changing set failed (1: error)"), error))
+                    .font(.footnote)
+                    .foregroundColor(.red)
+            }
+            if sent.contains("day-kindergarten") || sent.contains("day-home") || sent.contains("day-on") || sent.contains("day-off") {
+                sentLabel
+            }
         }
-        if let dayProfiles = status.dayProfiles, !dayProfiles.enabled {
-            v2DayProfilesSection(dayProfiles)
+        .padding(.vertical, 2)
+        .alert(String(localized: "Use One Set?", table: "LoopInsight", comment: "Day sets: title of the confirmation before turning them off"), isPresented: $confirmsOneSet) {
+            Button(String(localized: "Use One Set", table: "LoopInsight", comment: "Day sets: button turning them off"), role: .destructive) {
+                send("day-off", action: "day", text: "off")
+            }
+            Button(String(localized: "Cancel", table: "LoopInsight"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "Loop keeps the settings in use now. The other set is forgotten.", table: "LoopInsight", comment: "Day sets: what turning them off does"))
+        }
+
+        if sets.enabled {
+            if let profile, !profile.kindergartenWeekdays.isEmpty || !profile.kindergartenMeals.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    LabeledValue(
+                        label: String(localized: "Kindergarten Days", table: "LoopInsight", comment: "Insight settings: the weekdays and meal times that make a kindergarten day"),
+                        value: ([Self.weekdays(profile.kindergartenWeekdays)] + [profile.kindergartenMeals.sorted { $0.minuteOfDay < $1.minuteOfDay }.map { String(format: "%02d:%02d", $0.minuteOfDay / 60, $0.minuteOfDay % 60) }.joined(separator: ", ")]).filter { !$0.isEmpty }.joined(separator: " · ")
+                    )
+                    Text(String(localized: "Changed in Loop's insight.", table: "LoopInsight", comment: "Insight settings: kindergarten days can only be changed in Loop"))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+            if sets.canEditSets {
+                ForEach(["kindergarten", "home"], id: \.self) { kind in
+                    if let set = sets.set(kind) {
+                        Button {
+                            editingSet = DaySetTarget(kind: kind, isActive: sets.active == kind, set: set, dayStartHour: sets.dayStartHour ?? 6, dayEndHour: sets.dayEndHour ?? 17)
+                        } label: {
+                            HStack {
+                                Label(String(format: String(localized: "Change %@", table: "LoopInsight", comment: "Day sets: button opening the editor for one set (1: set name)"), LoopInsightDayProfiles.name(kind)), systemImage: "slider.horizontal.3")
+                                Spacer()
+                                if sets.active == kind {
+                                    Text(String(localized: "in use", table: "LoopInsight", comment: "Day sets: next to the button for the set Loop uses now"))
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
