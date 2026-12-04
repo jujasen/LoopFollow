@@ -926,7 +926,7 @@ extension LoopInsightView {
 
     // MARK: Kindergarten and home settings
 
-    private func v2DayProfilesSection(_ sets: LoopInsightDayProfiles) -> some View {
+    private func v2DayProfilesSection(_ sets: LoopInsightDayProfiles, showsComparison: Bool = true) -> some View {
         Section {
             if sets.enabled {
                 LabeledValue(label: String(localized: "In use now", table: "LoopInsight", comment: "Day sets: the set Loop uses now"), value: LoopInsightDayProfiles.name(sets.active))
@@ -962,7 +962,7 @@ extension LoopInsightView {
                         .font(.footnote)
                         .foregroundColor(.red)
                 }
-                if let kindergarten = sets.kindergarten, let home = sets.home {
+                if showsComparison, let kindergarten = sets.kindergarten, let home = sets.home {
                     LoopInsightDayProfilesComparison(kindergarten: kindergarten, home: home, startHour: sets.dayStartHour ?? 6, endHour: sets.dayEndHour ?? 17)
                 }
                 if sets.canEditSets {
@@ -1160,7 +1160,8 @@ extension LoopInsightView {
             }
         }
         if let dayProfiles = status.dayProfiles, dayProfiles.enabled {
-            v2DayProfilesSection(dayProfiles)
+            // The board shows both sets next to its suggestions since 4 December 2026.
+            v2DayProfilesSection(dayProfiles, showsComparison: board.sets == nil)
         }
         Section {
             DisclosureGroup {

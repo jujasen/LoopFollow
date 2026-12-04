@@ -1,6 +1,42 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ in range" : {
+      "comment" : "Statistics card headline next to the Today / 24 h toggle; 1: percentage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ i målområdet"
+          }
+        }
+      }
+    },
+    "24 h" : {
+      "comment" : "Statistics card toggle: the last 24 hours",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 t"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "comment" : "Statistics card toggle: since midnight",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dag"
+          }
+        }
+      }
+    },
     "%lld d" : {
       "comment" : "Days since Loop last ran, under the loop ring",
       "extractionState" : "manual",

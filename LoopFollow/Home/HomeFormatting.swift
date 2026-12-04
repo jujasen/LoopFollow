@@ -148,6 +148,12 @@ struct TimeInRangeSummary: Equatable {
         return (percent / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
     }
 
+    /// "78 % in range", next to the Today / 24 h toggle that says the period.
+    func shortHeadline(locale: Locale = .current) -> String {
+        let percent = hasData ? Self.percentText(inRange.percent, locale: locale) : "–"
+        return String(format: String(localized: "%@ in range", table: "Home", comment: "Statistics card headline next to the Today / 24 h toggle; 1: percentage"), percent)
+    }
+
     /// "Today: 78 % in range" / "Last 24 h: 78 % in range".
     func headline(locale: Locale = .current) -> String {
         let percent = hasData ? Self.percentText(inRange.percent, locale: locale) : "–"
