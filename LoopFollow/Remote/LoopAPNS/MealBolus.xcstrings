@@ -152,16 +152,6 @@
         }
       }
     },
-    "All": {
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle"
-          }
-        }
-      }
-    },
     "Bolus": {
       "localizations": {
         "nb": {
@@ -863,17 +853,6 @@
         }
       }
     },
-    "Something else? Type it or take a photo": {
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noe annet? Skriv eller ta bilde"
-          }
-        }
-      }
-    },
     "Done": {
       "extractionState": "manual",
       "localizations": {
@@ -1013,6 +992,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ingen emoji"
+          }
+        }
+      }
+    },
+    "All favorites": {
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle favoritter"
+          }
+        }
+      }
+    },
+    "Ask about carbs": {
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spør om karbo"
           }
         }
       }

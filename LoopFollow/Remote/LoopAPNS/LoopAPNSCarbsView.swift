@@ -352,17 +352,16 @@ struct LoopAPNSCarbsView: View {
 
     // MARK: - Step 1: the meal
 
-    /// As on Loop's carb screen: the usual foods first, then "something else" to ask the AI,
-    /// then one card with the amount, the time, the absorption, the emoji and the name.
+    /// As on Loop's carb screen: asking about carbs first, then the usual foods, then one card with the amount, the time, the absorption, the emoji and the name.
     private var mealForm: some View {
         ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 16) {
-                    usualFoodsCard
-
                     if mealEstimate.isAvailable {
-                        somethingElseCard
+                        askCarbsCard
                     }
+
+                    usualFoodsCard
 
                     VStack(alignment: .leading, spacing: 6) {
                         mainCard
@@ -442,13 +441,13 @@ struct LoopAPNSCarbsView: View {
 
     private static let mainCardID = "mainCard"
 
-    /// Anything not among the usual foods: typed, asked or photographed. The answer fills in
-    /// the card under it.
-    private var somethingElseCard: some View {
+    /// Typed, asked or photographed, at the top of the screen. The answer fills in the amount
+    /// card further down.
+    private var askCarbsCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 Image(systemName: "sparkles")
-                Text("Something else? Type it or take a photo", tableName: "MealBolus", comment: "Title of the AI card under the usual foods on the meal screen")
+                Text("Ask about carbs", tableName: "MealBolus", comment: "Title of the AI card at the top of the meal screen")
                     .textCase(.uppercase)
             }
             .font(.footnote.weight(.semibold))
@@ -861,7 +860,7 @@ extension LoopAPNSCarbsView {
         return favoriteFoods.value.first(where: { $0.id == selectedFavoriteFoodID })
     }
 
-    /// The six foods he eats most, as small tiles three across, with "All" by the title. One
+    /// The six foods he eats most, as small tiles three across, with "All favorites" under. One
     /// tap fills in carbs, emoji, name and absorption time. Nothing is sent until the meal is
     /// reviewed and confirmed, exactly as with a typed entry.
     @ViewBuilder
@@ -880,31 +879,41 @@ extension LoopAPNSCarbsView {
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("What he usually eats", tableName: "MealBolus", comment: "Title above the most eaten favorite foods on the meal screen")
-                        .textCase(.uppercase)
-                        .font(.footnote)
-                        .foregroundColor(.secondary)
+                Text("What he usually eats", tableName: "MealBolus", comment: "Title above the most eaten favorite foods on the meal screen")
+                    .textCase(.uppercase)
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 10)
 
-                    Spacer()
+                VStack(spacing: 8) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+                        ForEach(quickPickFavorites.prefix(6)) { food in
+                            favoriteFoodControl(for: food)
+                        }
+                    }
 
                     Button {
                         showFavoriteFoodPicker = true
                     } label: {
-                        HStack(spacing: 2) {
-                            Text("All", tableName: "MealBolus", comment: "Chip that opens all favorite foods")
+                        HStack(spacing: 6) {
+                            Image(systemName: "list.bullet")
+                            Text("All favorites", tableName: "MealBolus", comment: "Full-width button under the usual foods opening all favorite foods")
+                            Spacer()
                             Image(systemName: "chevron.forward")
-                                .font(.caption.weight(.semibold))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.secondary)
                         }
-                        .font(.subheadline.weight(.medium))
+                        .font(.body.weight(.medium))
+                        .padding(.horizontal, 14)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color(.tertiarySystemFill))
+                        )
+                        .contentShape(Rectangle())
                     }
-                }
-                .padding(.horizontal, 10)
-
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
-                    ForEach(quickPickFavorites.prefix(6)) { food in
-                        favoriteFoodControl(for: food)
-                    }
+                    .buttonStyle(.plain)
+                    .foregroundColor(.accentColor)
                 }
                 .padding(8)
                 .background(

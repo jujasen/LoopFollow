@@ -334,7 +334,7 @@ enum LoopInsightFeedbackSender {
     static let eventType = "Insight Feedback"
 
     /// Puts the message in Nightscout for Loop, which reads it after its next loop.
-    static func send(action: String, helpful: Bool? = nil, comment: String? = nil, target: String? = nil, text: String? = nil) async -> Bool {
+    static func send(action: String, helpful: Bool? = nil, comment: String? = nil, target: String? = nil, text: String? = nil, until: Date? = nil) async -> Bool {
         guard Storage.shared.nsWriteAuth.value,
               let url = NightscoutUtils.constructURL(baseURL: Storage.shared.url.value, token: Storage.shared.token.value, endpoint: "/api/v1/treatments", parameters: [:])
         else { return false }
@@ -350,6 +350,7 @@ enum LoopInsightFeedbackSender {
         if let comment, !comment.isEmpty { body["comment"] = comment }
         if let target { body["target"] = target }
         if let text, !text.isEmpty { body["text"] = text }
+        if let until { body["until"] = formatter.string(from: until) }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 20
@@ -357,5 +358,59 @@ enum LoopInsightFeedbackSender {
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (_, response) = try? await URLSession.shared.data(for: request) else { return false }
         return (response as? HTTPURLResponse).map { (200 ..< 300).contains($0.statusCode) } ?? false
+    }
+}
+
+/// The AI chat in the insight, straight to Claude with the key built into LoopFollow (the same one
+/// the meal estimate uses). The answer is held to `InsightChat.schema`.
+enum LoopInsightChatClient {
+    static var isAvailable: Bool { MealCarbEstimator.builtInKey(Bundle.main.infoDictionary) != nil }
+
+    static func ask(system: String, turns: [(role: String, content: String)]) async throws -> String {
+        guard let key = MealCarbEstimator.builtInKey(Bundle.main.infoDictionary) else {
+            throw MealCarbEstimator.EstimateError.server("No AI key in this build")
+        }
+        var lastError: Error = MealCarbEstimator.EstimateError.server("No AI model available")
+        for model in MealCarbEstimator.models {
+            var request = URLRequest(url: MealCarbEstimator.endpoint)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 150
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(key, forHTTPHeaderField: "x-api-key")
+            request.setValue(MealCarbEstimator.anthropicVersion, forHTTPHeaderField: "anthropic-version")
+            let body: [String: Any] = [
+                "model": model,
+                "max_tokens": 16000,
+                "system": [["type": "text", "text": system, "cache_control": ["type": "ephemeral"]]],
+                "messages": turns.map { ["role": $0.role == "assistant" ? "assistant" : "user", "content": $0.content] },
+                "output_config": [
+                    "effort": "medium",
+                    "format": ["type": "json_schema", "schema": InsightChat.schema] as [String: Any],
+                ] as [String: Any],
+            ]
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            let (data, response) = try await URLSession.shared.data(for: request)
+            if let http = response as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
+                let message = MealCarbEstimator.serverMessage(from: data) ?? HTTPURLResponse.localizedString(forStatusCode: http.statusCode)
+                if MealCarbEstimator.isUnknownModel(message, statusCode: http.statusCode) {
+                    lastError = MealCarbEstimator.EstimateError.server(message)
+                    continue
+                }
+                throw MealCarbEstimator.EstimateError.server(message)
+            }
+            struct Response: Decodable {
+                struct Block: Decodable {
+                    var type: String
+                    var text: String?
+                }
+
+                var content: [Block]
+            }
+            guard let answer = try? JSONDecoder().decode(Response.self, from: data) else {
+                throw MealCarbEstimator.EstimateError.unreadableResponse
+            }
+            return answer.content.filter { $0.type == "text" }.compactMap(\.text).joined()
+        }
+        throw lastError
     }
 }

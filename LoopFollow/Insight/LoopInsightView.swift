@@ -32,6 +32,12 @@ struct LoopInsightView: View {
     @State var confirmsOneSet = false
     /// When «Activate» or «Undo» was sent for a suggestion, by "activate-<id>" or "undo-<id>".
     @State var activationSent: [String: Date] = [:]
+    /// Held back or rejected here, by topic, until Loop's board says the same (nil: shown again).
+    @State var localDecisions: [String: InsightBoard.Decision?] = [:]
+    /// The conversation with the AI, kept on this phone (since 6 December 2026).
+    @StateObject var chat = InsightChatModel(storageKey: "loopInsightChatMessages") { system, turns in
+        try await LoopInsightChatClient.ask(system: system, turns: turns)
+    }
 
     /// Today's text and numbers, only while they are from today.
     private var todayText: LoopInsightText? {
@@ -1151,17 +1157,30 @@ extension LoopInsightView {
     func v3Sections(_ status: LoopInsightStatus, _ board: InsightBoard) -> some View {
         // In groups since 4 December 2026, as in Loop: now; the settings with the choice of set
         // and the kindergarten days at the top; how it has gone; about him; about the insight.
+        let shown = withLocalDecisions(board)
         InsightBoardSections(
-            board: board,
+            board: shown,
             activate: { sendActivation("activate", id: $0.id) },
             undo: { sendActivation("undo", id: $0.id) },
+            decide: { sendDecision($0, $1) },
             progress: { boardProgress($0) },
             setup: {
                 if let dayProfiles = status.dayProfiles {
                     v3SetSetup(dayProfiles, profile: status.profile)
                 }
             },
-            afterNow: { EmptyView() }
+            afterNow: {
+                // Talk to the AI about now, a pattern or a wish, as in Loop.
+                if LoopInsightChatClient.isAvailable {
+                    InsightChatSection(
+                        model: chat,
+                        board: shown,
+                        activate: { sendProposal($0) },
+                        progress: { proposalProgress($0) },
+                        remember: { send("note-" + $0, action: "note", text: $0) }
+                    )
+                }
+            }
         )
         if let sendProblem {
             Section {
@@ -1335,6 +1354,73 @@ extension LoopInsightView {
             activate: { sendActivation("activate", id: id) },
             undo: { sendActivation("undo", id: id) }
         )
+    }
+
+    /// The board with what was decided here and not yet seen back from Loop.
+    private func withLocalDecisions(_ board: InsightBoard) -> InsightBoard {
+        guard !localDecisions.isEmpty else { return board }
+        var board = board
+        board.settings = board.settings.map { check in
+            guard var change = check.change, let local = localDecisions[change.topic] else { return check }
+            var check = check
+            change.decision = local
+            check.change = change
+            return check
+        }
+        return board
+    }
+
+    /// Holds a change back or marks it, here at once and in Loop after its next loop.
+    private func sendDecision(_ change: InsightBoard.Change, _ decision: InsightBoard.Decision?) {
+        localDecisions[change.topic] = .some(decision)
+        Task {
+            let ok = await LoopInsightFeedbackSender.send(
+                action: "decide",
+                comment: decision?.comment,
+                target: change.id,
+                text: decision?.kind.rawValue ?? "none",
+                until: decision?.until
+            )
+            if ok {
+                sendProblem = nil
+                for delay in [150, 330] {
+                    try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
+                    await store.refresh(force: true)
+                }
+            } else {
+                localDecisions[change.topic] = nil
+                sendProblem = Storage.shared.nsWriteAuth.value
+                    ? String(localized: "Couldn't send it to Loop: Nightscout didn't take it. Try again.", table: "LoopInsight", comment: "Insight: sending feedback to Nightscout failed")
+                    : String(localized: "LoopFollow can only read Nightscout, so it can't send this to Loop. Give LoopFollow a token with the careportal role (Settings → Nightscout).", table: "LoopInsight", comment: "Insight: feedback could not be sent, the Nightscout token can't write")
+            }
+        }
+    }
+
+    /// A change the AI chat proposed, sent to Loop, which checks it and carries it out.
+    private func sendProposal(_ proposal: InsightChatProposal) {
+        guard let data = try? JSONEncoder().encode(proposal), let json = String(data: data, encoding: .utf8) else { return }
+        Task {
+            if await LoopInsightFeedbackSender.send(action: "proposal", target: proposal.id, text: json) {
+                activationSent["proposal-" + proposal.id] = Date()
+                sendProblem = nil
+                for delay in [150, 330] {
+                    try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
+                    await store.refresh(force: true)
+                }
+            } else {
+                sendProblem = Storage.shared.nsWriteAuth.value
+                    ? String(localized: "Couldn't send it to Loop: Nightscout didn't take it. Try again.", table: "LoopInsight", comment: "Insight: sending feedback to Nightscout failed")
+                    : String(localized: "LoopFollow can only read Nightscout, so it can't send this to Loop. Give LoopFollow a token with the careportal role (Settings → Nightscout).", table: "LoopInsight", comment: "Insight: feedback could not be sent, the Nightscout token can't write")
+            }
+        }
+    }
+
+    /// How a proposal sent from here is going, from what Loop has answered.
+    private func proposalProgress(_ proposal: InsightChatProposal) -> InsightBoardChangeProgress {
+        guard let sent = activationSent["proposal-" + proposal.id] else { return .idle }
+        guard let result = status?.remoteActivation, result.target == proposal.id, result.date > sent.addingTimeInterval(-60) else { return .sent }
+        if result.ok { return .done }
+        return .failed(result.message ?? String(localized: "Loop didn't change the setting.", table: "LoopInsight", comment: "Insight: Loop turned down a suggestion sent from LoopFollow, without a reason"))
     }
 
     private func sendActivation(_ action: String, id: String) {
