@@ -20,6 +20,9 @@ struct EveningWatchAlarmEditor: View {
             ) {
                 if let settings = loopSettings.value {
                     row(String(localized: "Mode", table: "EveningWatch", comment: "Evening watch setting"), EveningWatchText.mode(settings.mode))
+                    if let follows = settings.followsAI {
+                        row(String(localized: "Follows the AI", table: "EveningWatch", comment: "High watch setting: follows the insight AI's assessment"), follows ? String(localized: "Yes", table: "EveningWatch", comment: "A setting that is on") : String(localized: "No", table: "EveningWatch", comment: "A setting that is off"))
+                    }
                     if settings.allDay == true {
                         row(String(localized: "When", table: "EveningWatch", comment: "High watch setting: when it watches"), String(localized: "Around the clock", table: "EveningWatch", comment: "High watch setting: it watches all day and night"))
                         if settings.mode == .automatic, let start = settings.start, let end = settings.end {

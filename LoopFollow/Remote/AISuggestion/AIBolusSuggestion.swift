@@ -43,6 +43,8 @@ struct AIBolusSuggestion: Equatable, Identifiable {
     var source: String?
     /// The treatment's Nightscout `_id`, for declining it in Loop.
     var nsID: String?
+    /// "ai" when the high watch's suggestion came from the insight's AI.
+    var basis: String?
 
     var isEveningWatch: Bool { source == EveningWatch.source }
 
@@ -71,6 +73,7 @@ struct AIBolusSuggestion: Equatable, Identifiable {
         mealCarbs = Self.number(entry["mealCarbs"])
         source = entry["source"] as? String
         nsID = entry["_id"] as? String
+        basis = entry["basis"] as? String
     }
 
     init(id: String, date: Date, expiresAt: Date, units: Double, reason: String, foodType: String? = nil, mealName: String? = nil, source: String? = nil, nsID: String? = nil) {

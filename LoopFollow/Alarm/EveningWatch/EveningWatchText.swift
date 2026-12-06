@@ -195,3 +195,23 @@ enum EveningWatchText {
         return "\(kind) · \(why)"
     }
 }
+
+extension EveningWatchText {
+    static var suggestedByAI: String {
+        String(localized: "Suggested by the AI", table: "EveningWatch", comment: "High watch: the suggestion came from the insight's AI")
+    }
+
+    static var suggestedByWatch: String {
+        String(localized: "Suggested by the high watch", table: "EveningWatch", comment: "High watch: the suggestion came from its own rules")
+    }
+
+    /// Who gave it: Loop on Walter's phone, LoopFollow, or the high watch itself.
+    static func givenFrom(_ action: EveningWatch.Log.Action) -> String? {
+        switch action.givenFrom {
+        case "loopFollow": return String(localized: "Given from LoopFollow", table: "EveningWatch", comment: "High watch: a suggestion given from LoopFollow")
+        case "loop": return String(localized: "Given in Loop", table: "EveningWatch", comment: "High watch: a suggestion given on Walter's phone in Loop")
+        case "watch": return String(localized: "Given by the high watch", table: "EveningWatch", comment: "High watch: a dose it gave by itself")
+        default: return nil
+        }
+    }
+}

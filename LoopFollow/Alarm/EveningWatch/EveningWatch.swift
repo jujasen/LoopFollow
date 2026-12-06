@@ -52,6 +52,8 @@ enum EveningWatch {
         var maximumUnits: Double?
         var learnedUnits: Double?
         var stop: Stop?
+        /// Follows the insight AI's assessment; nil from a Loop before 6 December 2026.
+        var followsAI: Bool?
     }
 
     /// An open suggestion, for the alarm.
@@ -74,6 +76,11 @@ enum EveningWatch {
             var givenUnits: Double?
             var iob: Double?
             var change30: Double?
+            /// "loop", "loopFollow" or "watch": who gave it.
+            var givenFrom: String? = nil
+            /// "ai" when the insight's AI asked for it.
+            var basis: String? = nil
+            var aiReason: String? = nil
 
             var isAutomatic: Bool { kind == "automatic" }
         }
@@ -116,7 +123,8 @@ enum EveningWatch {
                 else { return nil }
                 return Action(id: id, kind: kind, trigger: item["trigger"] as? String, date: date, glucose: EveningWatch.number(item["glucose"]),
                               units: units, state: state, givenUnits: EveningWatch.number(item["givenUnits"]), iob: EveningWatch.number(item["iob"]),
-                              change30: EveningWatch.number(item["change30"]))
+                              change30: EveningWatch.number(item["change30"]), givenFrom: item["givenFrom"] as? String,
+                              basis: item["basis"] as? String, aiReason: item["aiReason"] as? String)
             }
             entries = (entry["entries"] as? [[String: Any]] ?? []).compactMap { item in
                 guard let kind = item["kind"] as? String, let date = (item["date"] as? String).flatMap(NightscoutUtils.parseDate) else { return nil }

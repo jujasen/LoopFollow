@@ -1164,6 +1164,10 @@ extension LoopInsightView {
             undo: { sendActivation("undo", id: $0.id) },
             decide: { sendDecision($0, $1) },
             progress: { boardProgress($0) },
+            activateProposal: { sendProposal($0) },
+            proposalProgress: { proposalProgress($0) },
+            changeWatch: { text in send("watch-" + text, action: "watch", text: text) },
+            reviewWatch: shown.highWatch?.openUnits != nil && Storage.shared.remoteType.value == .loopAPNS ? { AlarmManager.shared.reviewEveningWatch() } : nil,
             setup: {
                 if let dayProfiles = status.dayProfiles {
                     v3SetSetup(dayProfiles, profile: status.profile)
@@ -1366,6 +1370,15 @@ extension LoopInsightView {
             change.decision = local
             check.change = change
             return check
+        }
+        if var ai = board.ai {
+            ai.proposals = ai.proposals.map { proposal in
+                guard let local = localDecisions[proposal.topic] else { return proposal }
+                var proposal = proposal
+                proposal.decision = local
+                return proposal
+            }
+            board.ai = ai
         }
         return board
     }
