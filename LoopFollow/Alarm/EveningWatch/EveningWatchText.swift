@@ -56,7 +56,9 @@ enum EveningWatchText {
     }
 
     static var notNow: String {
-        String(localized: "Not now", table: "EveningWatch", comment: "Button: quiets the evening watch's alarm for 30 minutes; the suggestion stays")
+        // Was «Ikke nå», which looked like a second «Avslå» (Julia, 7 December 2026: "hva er
+        // forskjell på ikke nå og avslå?"). It only quiets this phone.
+        String(localized: "Quiet 30 min", table: "EveningWatch", comment: "Button: quiets the high watch's alarm on this phone for 30 minutes; the suggestion stays")
     }
 
     static var decline: String {
@@ -64,7 +66,7 @@ enum EveningWatchText {
     }
 
     static var reviewHint: String {
-        String(localized: "Nothing is sent until you confirm on the bolus screen. «Not now» keeps the suggestion on the main screen.", table: "EveningWatch", comment: "Under the evening watch's buttons")
+        String(localized: "Nothing is sent until you confirm on the bolus screen. «Quiet 30 min» only quiets this phone; «Decline» removes the suggestion here and in Loop.", table: "EveningWatch", comment: "Under the high watch's buttons")
     }
 
     static var noRemoteHint: String {

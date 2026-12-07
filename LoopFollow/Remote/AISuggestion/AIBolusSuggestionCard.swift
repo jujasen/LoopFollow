@@ -30,8 +30,12 @@ private struct AIBolusSuggestionRow: View {
     let canReview: Bool
     @ObservedObject private var currentAlarm = Observable.shared.currentAlarm
     @ObservedObject private var alarms = Storage.shared.alarms
+    @Environment(\.scenePhase) private var scenePhase
 
-    /// The evening watch's alarm is sounding: «Ikke nå» quiets it, as on the alarm card.
+    /// The high watch's alarm is sounding while its suggestion is on screen here: seen is enough,
+    /// so it goes quiet for 30 minutes and the suggestion stays. «Ikke nå» did this as a third
+    /// button beside «Avslå» until 7 December 2026 (Julia: "hva er forskjell på ikke nå og avslå?
+    /// Er begge nødvendig?").
     private var eveningWatchSounding: Bool {
         guard let id = currentAlarm.value else { return false }
         return alarms.value.first(where: { $0.id == id })?.type == .eveningWatch
@@ -73,12 +77,6 @@ private struct AIBolusSuggestionRow: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
-                if suggestion.isEveningWatch, eveningWatchSounding {
-                    Button(EveningWatchText.notNow) {
-                        AlarmManager.shared.quietEveningWatch()
-                    }
-                    .buttonStyle(.bordered)
-                }
                 Button(AIBolusSuggestionText.decline) {
                     withAnimation {
                         if suggestion.isEveningWatch {
@@ -95,5 +93,13 @@ private struct AIBolusSuggestionRow: View {
         }
         .homeCard(padding: 10)
         .overlay(alignment: .leading) { HomeCardAccent(color: HomePalette.prediction) }
+        .onAppear(perform: quietIfSeen)
+        .onChange(of: eveningWatchSounding) { _, _ in quietIfSeen() }
+        .onChange(of: scenePhase) { _, _ in quietIfSeen() }
+    }
+
+    private func quietIfSeen() {
+        guard suggestion.isEveningWatch, eveningWatchSounding, scenePhase == .active else { return }
+        AlarmManager.shared.quietEveningWatch()
     }
 }

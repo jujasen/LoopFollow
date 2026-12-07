@@ -8,6 +8,9 @@ import SwiftUI
 
 struct LoopInsightView: View {
     @ObservedObject var store: LoopInsightStore = .shared
+    /// The newest reading, as on Home, so the insight shows the same number (Julia, 7 December 2026).
+    @ObservedObject var latestBG = Observable.shared.bg
+    @ObservedObject var latestBGTime = Storage.shared.lastBgReadingTimeSeconds
     /// False when shown inside the menu's navigation stack.
     var embedsInNavigationStack = true
 
@@ -1153,6 +1156,16 @@ extension LoopInsightView {
 
     // MARK: The board (3 December 2026)
 
+    /// Home's reading, for the number at the top of the insight.
+    var liveGlucose: InsightBoardLiveGlucose? {
+        guard let mgdl = latestBG.value, mgdl > 0, let seconds = latestBGTime.value else { return nil }
+        return InsightBoardLiveGlucose(
+            mmol: (Double(mgdl) / 18.0182 * 10).rounded() / 10,
+            date: Date(timeIntervalSince1970: seconds),
+            arrow: InsightBoardLiveGlucose.arrow(trend: Storage.shared.lastTrendCode.value)
+        )
+    }
+
     @ViewBuilder
     func v3Sections(_ status: LoopInsightStatus, _ board: InsightBoard) -> some View {
         // In groups since 4 December 2026, as in Loop: now; the settings with the choice of set
@@ -1168,6 +1181,8 @@ extension LoopInsightView {
             proposalProgress: { proposalProgress($0) },
             changeWatch: { text in send("watch-" + text, action: "watch", text: text) },
             reviewWatch: shown.highWatch?.openUnits != nil && Storage.shared.remoteType.value == .loopAPNS ? { AlarmManager.shared.reviewEveningWatch() } : nil,
+            live: liveGlucose,
+            fetching: store.isLoading || store.requestedAt != nil,
             setup: {
                 if let dayProfiles = status.dayProfiles {
                     v3SetSetup(dayProfiles, profile: status.profile)

@@ -414,17 +414,6 @@
         }
       }
     },
-    "Not now" : {
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ikke nå"
-          }
-        }
-      },
-      "comment" : "Button: quiets the evening watch's alarm for 30 minutes; the suggestion stays"
-    },
     "Not rising enough" : {
       "comment" : "Evening watch log",
       "extractionState" : "manual",
@@ -445,18 +434,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ingenting gitt eller foreslått ennå."
-          }
-        }
-      }
-    },
-    "Nothing is sent until you confirm on the bolus screen. «Not now» keeps the suggestion on the main screen." : {
-      "comment" : "Under the evening watch's buttons",
-      "extractionState" : "manual",
-      "localizations" : {
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ingenting sendes før du bekrefter på bolusskjermen. «Ikke nå» lar forslaget stå på hovedskjermen."
           }
         }
       }
@@ -873,6 +850,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nei"
+          }
+        }
+      }
+    },
+    "Quiet 30 min" : {
+      "comment" : "Button: quiets the high watch's alarm on this phone for 30 minutes; the suggestion stays",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stille i 30 min"
+          }
+        }
+      }
+    },
+    "Nothing is sent until you confirm on the bolus screen. «Quiet 30 min» only quiets this phone; «Decline» removes the suggestion here and in Loop." : {
+      "comment" : "Under the high watch's buttons",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingenting sendes før du bekrefter på bolusskjermen. «Stille i 30 min» demper bare denne telefonen. «Avslå» fjerner forslaget her og i Loop."
           }
         }
       }
