@@ -207,6 +207,24 @@ extension EveningWatchText {
         String(localized: "Suggested by the high watch", table: "EveningWatch", comment: "High watch: the suggestion came from its own rules")
     }
 
+    /// "Høyvakten gir selv til 02:00 · gitt 0,55 E i kveld", or that nothing has been given yet.
+    static func tonightTitle(_ tonight: EveningWatch.Tonight) -> String {
+        let until = time(tonight.until)
+        guard tonight.units > 0 else {
+            return String(format: String(localized: "High watch doses until %@ · nothing given yet", table: "EveningWatch", comment: "Home banner while Loop's high watch doses by itself, before any dose (1: time)"), until)
+        }
+        return String(format: String(localized: "High watch doses until %1$@ · %2$@ U given", table: "EveningWatch", comment: "Home banner while Loop's high watch doses by itself (1: time)(2: units given tonight)"), until, units(tonight.units))
+    }
+
+    /// "21:16 · 0,15 E ved 9,3"
+    static func tonightLine(_ action: EveningWatch.Log.Action) -> String {
+        var line = "\(time(action.date)) · \(state(action))"
+        if let glucose = action.glucose {
+            line += " " + String(format: String(localized: "at %@", table: "EveningWatch", comment: "Home banner, a high watch dose: the glucose it was given at (1: mmol/L)"), mmol(glucose))
+        }
+        return line
+    }
+
     /// Who gave it: Loop on Walter's phone, LoopFollow, or the high watch itself.
     static func givenFrom(_ action: EveningWatch.Log.Action) -> String? {
         switch action.givenFrom {

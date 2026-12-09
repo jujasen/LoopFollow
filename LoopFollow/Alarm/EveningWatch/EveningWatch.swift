@@ -158,6 +158,34 @@ enum EveningWatch {
         }
     }
 
+    /// What Home shows while Loop's high watch doses by itself: the doses of the evening and
+    /// their sum (Julia, 9 December 2026: «det skal alltid være et banner der»).
+    struct Tonight: Equatable {
+        /// When it stops dosing by itself.
+        var until: Date
+        /// Given or failed, oldest first.
+        var doses: [Log.Action]
+        var units: Double
+    }
+
+    /// Nil unless Loop's watch is in automatic mode and inside its evening window at `now`.
+    static func tonight(settings: LoopSettings?, log: Log?, now: Date, calendar: Calendar = .current) -> Tonight? {
+        guard let settings, settings.mode == .automatic, let start = settings.start, let end = settings.end, start != end else { return nil }
+        let midnight = calendar.startOfDay(for: now)
+        let minute = Int(now.timeIntervalSince(midnight) / 60)
+        let inWindow = start < end ? (minute >= start && minute < end) : (minute >= start || minute < end)
+        guard inWindow else { return nil }
+        var windowStart = midnight.addingTimeInterval(TimeInterval(start * 60))
+        if windowStart > now { windowStart = calendar.date(byAdding: .day, value: -1, to: windowStart) ?? windowStart }
+        var windowEnd = midnight.addingTimeInterval(TimeInterval(end * 60))
+        if windowEnd <= now { windowEnd = calendar.date(byAdding: .day, value: 1, to: windowEnd) ?? windowEnd }
+        let doses = (log?.actions ?? [])
+            .filter { ($0.state == "given" || $0.state == "failed") && $0.date >= windowStart && $0.date <= now }
+            .sorted { $0.date < $1.date }
+        let units = doses.filter { $0.state == "given" }.reduce(0) { $0 + ($1.givenUnits ?? $1.units) }
+        return Tonight(until: windowEnd, doses: doses, units: units)
+    }
+
     /// The newest log among the treatments.
     static func latestLog(in entries: [[String: AnyObject]]) -> Log? {
         entries.compactMap(Log.init(treatment:)).max { $0.date < $1.date }

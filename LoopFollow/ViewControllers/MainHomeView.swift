@@ -101,6 +101,10 @@ struct MainHomeView: View {
                 LowWatchCard()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
+                // Loop's high watch while it doses by itself: tonight's doses, the whole evening
+                EveningWatchTonightCard()
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+
                 // Loop's AI bolus suggestions, with a button that opens the bolus screen filled in
                 AIBolusSuggestionCard()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)

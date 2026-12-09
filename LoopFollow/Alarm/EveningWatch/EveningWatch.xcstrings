@@ -426,6 +426,42 @@
         }
       }
     },
+    "High watch doses until %@ · nothing given yet" : {
+      "comment" : "Home banner while Loop's high watch doses by itself, before any dose (1: time)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Høyvakten gir selv til %@ · ingenting gitt ennå"
+          }
+        }
+      }
+    },
+    "High watch doses until %1$@ · %2$@ U given" : {
+      "comment" : "Home banner while Loop's high watch doses by itself (1: time)(2: units given tonight)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Høyvakten gir selv til %1$@ · gitt %2$@ E i kveld"
+          }
+        }
+      }
+    },
+    "at %@" : {
+      "comment" : "Home banner, a high watch dose: the glucose it was given at (1: mmol/L)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ved %@"
+          }
+        }
+      }
+    },
     "Nothing given or suggested yet." : {
       "comment" : "Evening watch log, empty evening",
       "extractionState" : "manual",

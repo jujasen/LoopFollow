@@ -65,6 +65,49 @@ struct EveningWatchTests {
         ] as [String: Any] as [String: AnyObject]
     }
 
+    @Test("#tonight — Home shows the doses all evening while Loop's watch doses by itself")
+    func tonight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Oslo")!
+        func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+        }
+        func dose(_ id: String, _ date: Date, _ units: Double, state: String = "given") -> EveningWatch.Log.Action {
+            EveningWatch.Log.Action(id: id, kind: "automatic", trigger: "high", date: date, glucose: 13.1, units: units, state: state, givenUnits: state == "given" ? units : nil, iob: 0.9, change30: 0.1, givenFrom: "watch")
+        }
+        var settings = EveningWatch.LoopSettings()
+        settings.mode = .automatic
+        settings.allDay = true
+        settings.start = 20 * 60
+        settings.end = 2 * 60
+        let log = EveningWatch.Log(date: at(8, 6), mode: "automatic", learnedUnits: 0.34, actions: [
+            dose("day", at(8, 17, 21), 0.35),
+            dose("a", at(8, 21, 16), 0.15),
+            dose("b", at(8, 23, 59), 0.25),
+            dose("c", at(9, 0, 46), 0.15),
+            dose("failed", at(9, 0, 50), 0.15, state: "failed"),
+        ], entries: [])
+
+        // Past midnight, an hour and more after the last dose: still there, with the evening's doses only.
+        let late = try #require(EveningWatch.tonight(settings: settings, log: log, now: at(9, 1, 50), calendar: calendar))
+        #expect(late.doses.map(\.id) == ["a", "b", "c", "failed"])
+        #expect(abs(late.units - 0.55) < 0.001)
+        #expect(late.until == at(9, 2))
+
+        // Early in the evening, before any dose: the banner is there and says so.
+        let early = try #require(EveningWatch.tonight(settings: settings, log: log, now: at(8, 20, 30), calendar: calendar))
+        #expect(early.doses.isEmpty)
+        #expect(early.units == 0)
+        #expect(early.until == at(9, 2))
+
+        // Outside the window, and when it only suggests: no banner.
+        #expect(EveningWatch.tonight(settings: settings, log: log, now: at(9, 2, 5), calendar: calendar) == nil)
+        #expect(EveningWatch.tonight(settings: settings, log: log, now: at(8, 15), calendar: calendar) == nil)
+        settings.mode = .suggest
+        #expect(EveningWatch.tonight(settings: settings, log: log, now: at(8, 22), calendar: calendar) == nil)
+        #expect(EveningWatch.tonight(settings: nil, log: log, now: at(8, 22), calendar: calendar) == nil)
+    }
+
     @Test("#suggestion — the evening watch's is read as one and stays for hours")
     func suggestion() throws {
         let suggestion = try #require(AIBolusSuggestion(treatment: Self.suggestion(), now: Self.now))

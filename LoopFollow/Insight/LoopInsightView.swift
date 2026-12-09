@@ -37,6 +37,8 @@ struct LoopInsightView: View {
     @State var activationSent: [String: Date] = [:]
     /// Held back or rejected here, by topic, until Loop's board says the same (nil: shown again).
     @State var localDecisions: [String: InsightBoard.Decision?] = [:]
+    /// When a new review of the settings was asked for from here.
+    @State private var reviewAskedAt: Date?
     /// The conversation with the AI, kept on this phone (since 6 December 2026).
     @StateObject var chat = InsightChatModel(storageKey: "loopInsightChatMessages") { system, turns in
         try await LoopInsightChatClient.ask(system: system, turns: turns)
@@ -1181,6 +1183,11 @@ extension LoopInsightView {
             proposalProgress: { proposalProgress($0) },
             changeWatch: { text in send("watch-" + text, action: "watch", text: text) },
             reviewWatch: shown.highWatch?.openUnits != nil && Storage.shared.remoteType.value == .loopAPNS ? { AlarmManager.shared.reviewEveningWatch() } : nil,
+            // Loop goes through the settings again at its next loop and shares the result.
+            reviewAgain: Storage.shared.nsWriteAuth.value ? {
+                reviewAskedAt = Date()
+                send("review-\(Int(Date().timeIntervalSince1970))", action: "review")
+            } : nil,
             live: liveGlucose,
             fetching: store.isLoading || store.requestedAt != nil,
             setup: {
@@ -1377,8 +1384,21 @@ extension LoopInsightView {
 
     /// The board with what was decided here and not yet seen back from Loop.
     private func withLocalDecisions(_ board: InsightBoard) -> InsightBoard {
-        guard !localDecisions.isEmpty else { return board }
         var board = board
+        // Asked for here a moment ago: say so until Loop has answered.
+        if board.reviewingSince == nil, let asked = reviewAskedAt, Date().timeIntervalSince(asked) < 10 * 60, (board.review?.createdAt ?? .distantPast) < asked {
+            board.reviewingSince = asked
+        }
+        guard !localDecisions.isEmpty else { return board }
+        if var review = board.review {
+            review.findings = review.findings.map { finding in
+                guard let topic = finding.proposal?.topic, let local = localDecisions[topic] else { return finding }
+                var finding = finding
+                finding.proposal?.decision = local
+                return finding
+            }
+            board.review = review
+        }
         board.settings = board.settings.map { check in
             guard var change = check.change, let local = localDecisions[change.topic] else { return check }
             var check = check
