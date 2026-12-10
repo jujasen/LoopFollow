@@ -1440,6 +1440,210 @@
           }
         }
       }
+    },
+    "The pod has expired and is beeping": {
+      "comment": "Home banner title: the pod is past 72 hours and its own alert is not confirmed",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poden er utgått og piper"
+          }
+        }
+      }
+    },
+    "The pod has expired": {
+      "comment": "Home banner title: the pod is past 72 hours, its beeping is stopped",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poden er utgått"
+          }
+        }
+      }
+    },
+    "The pod stops at %@": {
+      "comment": "Home banner title in the pod's last hour (1: time the pod stops delivering)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poden stopper kl. %@"
+          }
+        }
+      }
+    },
+    "It delivers insulin until %@. Change the pod before then.": {
+      "comment": "Home banner: how long the expired pod still delivers (1: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den gir insulin til kl. %@. Bytt pod før det."
+          }
+        }
+      }
+    },
+    "After that it delivers no insulin. Change the pod before then.": {
+      "comment": "Home banner in the pod's last hour, under a title that says when the pod stops",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etter det gir den ikke insulin. Bytt pod før det."
+          }
+        }
+      }
+    },
+    "Stop the Beeping": {
+      "comment": "Home banner button: asks Loop to confirm the pod's alert so the pod stops beeping",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp pipingen"
+          }
+        }
+      }
+    },
+    "Sent": {
+      "comment": "Home banner button, disabled, after the ask was sent to Loop",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt"
+          }
+        }
+      }
+    },
+    "Sent to Loop. Loop stops the beeping at its next run, within about 5 minutes.": {
+      "comment": "Home banner: the ask is sent and waits for Loop",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt til Loop. Loop stopper pipingen på neste runde, innen ca. 5 minutter."
+          }
+        }
+      }
+    },
+    "Loop hasn't answered. Try again, or stop the beeping in Loop.": {
+      "comment": "Home banner: 15 minutes after the ask Loop's state still doesn't answer it",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop har ikke svart. Prøv igjen, eller stopp pipingen i Loop."
+          }
+        }
+      }
+    },
+    "Loop couldn't reach the pod at %@. Try again when the phone with Loop is near the pod.": {
+      "comment": "Home banner: Loop tried to stop the beeping and didn't reach the pod (1: time of the try)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop fikk ikke kontakt med poden kl. %@. Prøv igjen når telefonen med Loop er nær poden."
+          }
+        }
+      }
+    },
+    "The beeping is stopped.": {
+      "comment": "Home banner: the pod's alert is confirmed, nothing known about who or when",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipingen er stoppet."
+          }
+        }
+      }
+    },
+    "The beeping was stopped at %@.": {
+      "comment": "Home banner: the pod's alert was confirmed (1: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipingen er stoppet kl. %@."
+          }
+        }
+      }
+    },
+    "The beeping was stopped by %1$@ at %2$@.": {
+      "comment": "Home banner: who confirmed the pod's alert from a LoopFollow (1: name, 2: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipingen er stoppet av %1$@ kl. %2$@."
+          }
+        }
+      }
+    },
+    "The beeping was stopped in Loop at %@.": {
+      "comment": "Home banner: the pod's alert was confirmed on the Loop phone itself (1: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipingen er stoppet i Loop kl. %@."
+          }
+        }
+      }
+    },
+    "It starts again at %@, the last hour before the pod stops.": {
+      "comment": "Home banner: when the stopped beeping starts again (1: time, one hour before the pod stops)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den begynner igjen kl. %@, den siste timen før poden stopper."
+          }
+        }
+      }
+    },
+    "When the pod stops at %@, it beeps until it is changed.": {
+      "comment": "Home banner in the pod's last hour with the beeping stopped (1: time the pod stops)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når poden stopper kl. %@, piper den til den er byttet."
+          }
+        }
+      }
+    },
+    "The beeping can be stopped in Loop.": {
+      "comment": "Home banner without a button: this phone can't ask Loop, so the pod's alert must be confirmed in the Loop app",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipingen stoppes i Loop."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

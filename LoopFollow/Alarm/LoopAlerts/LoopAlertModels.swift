@@ -510,7 +510,8 @@ enum LoopAlertNightscout {
         enabled: Bool? = nil,
         loopPhoneNight: LoopAlertNight? = nil,
         loopPhoneDelivery: [LoopAlertKind: LoopAlertDelivery] = [:],
-        mute: LoopAlertMuteRequest? = nil
+        mute: LoopAlertMuteRequest? = nil,
+        podQuiet: Bool = false
     ) -> [String: Any] {
         var message: [String: Any] = [
             "eventType": settingsEventType,
@@ -532,6 +533,8 @@ enum LoopAlertNightscout {
         }
         if !phone.isEmpty { message["loopPhone"] = phone }
         if let mute { message["loopPhoneMute"] = mute.json }
+        // Asks Loop to confirm the pod's expiry alert, so the pod stops beeping (contract: pod quiet v1).
+        if podQuiet { message["podQuiet"] = true }
         return message
     }
 }
@@ -546,6 +549,8 @@ enum LoopAlertRemotePart: String, CaseIterable {
     case loopPhone
     /// Muting the Loop phone's own notifications.
     case mute
+    /// Stopping the beeping of an expired pod (`podQuiet`); a Loop that lists it also writes `pod`.
+    case pod
 }
 
 /// What LoopFollow asks for in `loopPhoneMute`.
@@ -651,6 +656,55 @@ struct LoopAlertState: Equatable {
         }
     }
 
+    /// A pod past its 72 hours that still delivers insulin (until 80 hours), as Loop sees it. While
+    /// nobody has confirmed the pod's own expiry alert, the pod beeps: every hour, and every 15
+    /// minutes in the last hour, when a new alert starts (so `beeping` can turn true again).
+    struct Pod: Equatable {
+        /// 72 hours: the pod expired.
+        var expiredAt: Date?
+        /// 80 hours: the pod stops delivering insulin.
+        var stopsAt: Date
+        /// The pod has an expiry alert nobody has confirmed.
+        var beeping: Bool
+        /// When the beeping was last stopped.
+        var quietAt: Date?
+        /// Who stopped it; "Loop" = on the Loop phone itself.
+        var quietBy: String?
+        /// Loop's last try didn't reach the pod; a try that did clears it.
+        var failedAt: Date?
+
+        /// `quietBy` when the beeping was stopped in Loop itself, not from a LoopFollow.
+        static let stoppedInLoop = "Loop"
+
+        /// The last hour before the pod stops: the pod starts a new alert then.
+        var lastHourStartsAt: Date { stopsAt.addingTimeInterval(-3600) }
+
+        init(expiredAt: Date? = nil, stopsAt: Date, beeping: Bool = false, quietAt: Date? = nil, quietBy: String? = nil, failedAt: Date? = nil) {
+            self.expiredAt = expiredAt
+            self.stopsAt = stopsAt
+            self.beeping = beeping
+            self.quietAt = quietAt
+            self.quietBy = quietBy
+            self.failedAt = failedAt
+        }
+
+        /// Loop's `pod`: null, missing, anything but an object, or one without `stopsAt` is no
+        /// pod to show. Every other key may be missing.
+        init?(json raw: Any?) {
+            guard let raw = raw as? [String: Any] else { return nil }
+            func date(_ value: Any?) -> Date? { (value as? String).flatMap(NightscoutUtils.parseDate) }
+            guard let stopsAt = date(raw["stopsAt"]) else { return nil }
+            self.init(
+                expiredAt: date(raw["expiredAt"]),
+                stopsAt: stopsAt,
+                beeping: (raw["beeping"] as? Bool) ?? false,
+                quietAt: date(raw["quietAt"]),
+                quietBy: (raw["quietBy"] as? String).flatMap { $0.isEmpty ? nil : $0 },
+                failedAt: date(raw["failedAt"])
+            )
+        }
+    }
+
     /// Loop's master switch «Varsler»: off, Loop evaluates and sends nothing.
     var enabled: Bool
     var updatedAt: Date?
@@ -669,6 +723,8 @@ struct LoopAlertState: Equatable {
     var loopPhoneDelivery: [LoopAlertKind: LoopAlertDelivery]
     /// The mute as the document has it; ask `activeMute(at:)` whether it still holds.
     var loopPhoneMute: Mute?
+    /// The expired pod that still delivers; nil when there is none (or from an older Loop).
+    var pod: Pod?
 
     init(
         enabled: Bool,
@@ -680,7 +736,8 @@ struct LoopAlertState: Equatable {
         remote: Set<String> = [],
         loopPhoneNight: LoopAlertNight? = nil,
         loopPhoneDelivery: [LoopAlertKind: LoopAlertDelivery] = [:],
-        loopPhoneMute: Mute? = nil
+        loopPhoneMute: Mute? = nil,
+        pod: Pod? = nil
     ) {
         self.enabled = enabled
         self.updatedAt = updatedAt
@@ -693,6 +750,7 @@ struct LoopAlertState: Equatable {
         self.loopPhoneNight = loopPhoneNight
         self.loopPhoneDelivery = loopPhoneDelivery
         self.loopPhoneMute = loopPhoneMute
+        self.pod = pod
     }
 
     /// Whether this Loop takes that part of «Alert Settings» from LoopFollow.
@@ -750,6 +808,7 @@ struct LoopAlertState: Equatable {
         } else {
             loopPhoneMute = nil
         }
+        pod = Pod(json: raw["pod"])
         episodes = ((raw["episodes"] as? [[String: Any]]) ?? []).compactMap { e in
             guard let id = e["id"] as? String, !id.isEmpty else { return nil }
             let kindName = (e["kind"] as? String) ?? ""

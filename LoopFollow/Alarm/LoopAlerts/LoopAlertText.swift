@@ -127,4 +127,23 @@ enum LoopAlertText {
     static var turnAlertsOffMessage: String { String(localized: "Then no phone gets alerts from Loop: not %@ and not any LoopFollow. It stays like that until someone turns them on again, here or in Loop.", table: "LoopAlerts", comment: "Loop alerts: what turning off Loop's alerts means (1: the Loop phone's name)") }
     static var turnOff: String { String(localized: "Turn Off", table: "LoopAlerts", comment: "Loop alerts: confirms turning off Loop's alerts") }
     static var cancel: String { String(localized: "Cancel", table: "LoopAlerts", comment: "Loop alerts: cancels a confirmation") }
+
+    // The expired pod on Home (contract: pod quiet v1). The pod beeps; nothing here is an alarm.
+    static var podExpiredBeepingTitle: String { String(localized: "The pod has expired and is beeping", table: "LoopAlerts", comment: "Home banner title: the pod is past 72 hours and its own alert is not confirmed") }
+    static var podExpiredTitle: String { String(localized: "The pod has expired", table: "LoopAlerts", comment: "Home banner title: the pod is past 72 hours, its beeping is stopped") }
+    static var podStopsAtTitle: String { String(localized: "The pod stops at %@", table: "LoopAlerts", comment: "Home banner title in the pod's last hour (1: time the pod stops delivering)") }
+    static var podDeliversUntil: String { String(localized: "It delivers insulin until %@. Change the pod before then.", table: "LoopAlerts", comment: "Home banner: how long the expired pod still delivers (1: time)") }
+    static var podNoInsulinAfter: String { String(localized: "After that it delivers no insulin. Change the pod before then.", table: "LoopAlerts", comment: "Home banner in the pod's last hour, under a title that says when the pod stops") }
+    static var podStopBeeping: String { String(localized: "Stop the Beeping", table: "LoopAlerts", comment: "Home banner button: asks Loop to confirm the pod's alert so the pod stops beeping") }
+    static var podAskSent: String { String(localized: "Sent", table: "LoopAlerts", comment: "Home banner button, disabled, after the ask was sent to Loop") }
+    static var podAsked: String { String(localized: "Sent to Loop. Loop stops the beeping at its next run, within about 5 minutes.", table: "LoopAlerts", comment: "Home banner: the ask is sent and waits for Loop") }
+    static var podNoAnswer: String { String(localized: "Loop hasn't answered. Try again, or stop the beeping in Loop.", table: "LoopAlerts", comment: "Home banner: 15 minutes after the ask Loop's state still doesn't answer it") }
+    static var podFailed: String { String(localized: "Loop couldn't reach the pod at %@. Try again when the phone with Loop is near the pod.", table: "LoopAlerts", comment: "Home banner: Loop tried to stop the beeping and didn't reach the pod (1: time of the try)") }
+    static var podQuiet: String { String(localized: "The beeping is stopped.", table: "LoopAlerts", comment: "Home banner: the pod's alert is confirmed, nothing known about who or when") }
+    static var podQuietAt: String { String(localized: "The beeping was stopped at %@.", table: "LoopAlerts", comment: "Home banner: the pod's alert was confirmed (1: time)") }
+    static var podQuietBy: String { String(localized: "The beeping was stopped by %1$@ at %2$@.", table: "LoopAlerts", comment: "Home banner: who confirmed the pod's alert from a LoopFollow (1: name, 2: time)") }
+    static var podQuietInLoop: String { String(localized: "The beeping was stopped in Loop at %@.", table: "LoopAlerts", comment: "Home banner: the pod's alert was confirmed on the Loop phone itself (1: time)") }
+    static var podBeepsAgainAt: String { String(localized: "It starts again at %@, the last hour before the pod stops.", table: "LoopAlerts", comment: "Home banner: when the stopped beeping starts again (1: time, one hour before the pod stops)") }
+    static var podBeepsWhenStopped: String { String(localized: "When the pod stops at %@, it beeps until it is changed.", table: "LoopAlerts", comment: "Home banner in the pod's last hour with the beeping stopped (1: time the pod stops)") }
+    static var podStopInLoop: String { String(localized: "The beeping can be stopped in Loop.", table: "LoopAlerts", comment: "Home banner without a button: this phone can't ask Loop, so the pod's alert must be confirmed in the Loop app") }
 }

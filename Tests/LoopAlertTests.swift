@@ -832,4 +832,251 @@ struct LoopAlertTests {
         #expect(timed.contains("Walters telefon"))
         #expect(timed != open)
     }
+
+    // MARK: The expired pod and its beeping (contract: pod quiet v1)
+
+    private static let podExpiredAt = now.addingTimeInterval(-2 * 3600)
+    private static let podStopsAt = now.addingTimeInterval(6 * 3600)
+
+    /// A pod two hours past its 72, as Loop's state has it.
+    private static func pod(beeping: Bool = true, quietAt: Date? = nil, quietBy: String? = nil, failedAt: Date? = nil) -> LoopAlertState.Pod {
+        LoopAlertState.Pod(expiredAt: podExpiredAt, stopsAt: podStopsAt, beeping: beeping, quietAt: quietAt, quietBy: quietBy, failedAt: failedAt)
+    }
+
+    /// The banner for `pod` in a document written at `updatedAt`, on a phone that can ask.
+    private static func banner(_ pod: LoopAlertState.Pod?, askedAt: Date? = nil, updatedAt: Date? = now, canAsk: Bool = true, at date: Date = now) -> LoopPodBanner? {
+        LoopPodBanner.make(pod: pod, askedAt: askedAt, updatedAt: updatedAt, canAsk: canAsk, now: date)
+    }
+
+    @Test func podIsReadFromTheStateDocument() throws {
+        // A Loop from before the pod part: no `pod`, and `pod` not in `remote`.
+        let old = try #require(LoopAlertState(document: Self.remoteStateDocument()))
+        #expect(old.pod == nil)
+        #expect(!old.acceptsRemote(.pod))
+        #expect(LoopAlertState(enabled: true, rules: LoopAlertRule.defaults).pod == nil)
+
+        // Everything there.
+        let quietAt = Self.now.addingTimeInterval(-600.25)
+        let failedAt = Self.now.addingTimeInterval(-900)
+        var doc = Self.remoteStateDocument()
+        doc["remote"] = ["rules", "enabled", "loopPhone", "mute", "pod"]
+        doc["pod"] = [
+            "expiredAt": Self.iso(Self.podExpiredAt), "stopsAt": Self.iso(Self.podStopsAt), "beeping": true,
+            "quietAt": Self.iso(quietAt), "quietBy": "Julia", "failedAt": Self.iso(failedAt),
+        ] as [String: Any]
+        let full = try #require(LoopAlertState(document: doc))
+        #expect(full.acceptsRemote(.pod))
+        #expect(full.acceptsRemote("pod"))
+        #expect(full.pod == LoopAlertState.Pod(expiredAt: Self.podExpiredAt, stopsAt: Self.podStopsAt, beeping: true, quietAt: quietAt, quietBy: "Julia", failedAt: failedAt))
+        #expect(full.pod?.lastHourStartsAt == Self.podStopsAt.addingTimeInterval(-3600))
+        // The rest of the document reads as before.
+        #expect(full.loopPhonePerson == "Walters telefon")
+        #expect(full.episodes.count == 3)
+
+        // As Loop writes it while the pod beeps: the others null.
+        doc["pod"] = [
+            "expiredAt": Self.iso(Self.podExpiredAt), "stopsAt": Self.iso(Self.podStopsAt), "beeping": true,
+            "quietAt": NSNull(), "quietBy": NSNull(), "failedAt": NSNull(),
+        ] as [String: Any]
+        #expect(try #require(LoopAlertState(document: doc)).pod == LoopAlertState.Pod(expiredAt: Self.podExpiredAt, stopsAt: Self.podStopsAt, beeping: true))
+
+        // Missing keys: nil and not beeping. Only `stopsAt` is needed.
+        doc["pod"] = ["stopsAt": Self.iso(Self.podStopsAt), "quietBy": ""]
+        let bareState = try #require(LoopAlertState(document: doc))
+        let bare = try #require(bareState.pod)
+        #expect(bare == LoopAlertState.Pod(expiredAt: nil, stopsAt: Self.podStopsAt, beeping: false, quietAt: nil, quietBy: nil, failedAt: nil))
+
+        // Without `stopsAt` (or with one that is no date) the whole object is left out; the document stays.
+        doc["pod"] = ["expiredAt": Self.iso(Self.podExpiredAt), "beeping": true] as [String: Any]
+        #expect(try #require(LoopAlertState(document: doc)).pod == nil)
+        doc["pod"] = ["stopsAt": "soon", "beeping": true] as [String: Any]
+        #expect(try #require(LoopAlertState(document: doc)).pod == nil)
+
+        // null, or anything but an object: no expired pod.
+        doc["pod"] = NSNull()
+        #expect(try #require(LoopAlertState(document: doc)).pod == nil)
+        doc["pod"] = "expired"
+        #expect(try #require(LoopAlertState(document: doc)).pod == nil)
+    }
+
+    @Test func podQuietMessageCarriesOnlyThat() throws {
+        let at = Self.iso(Self.now)
+        let message = LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, podQuiet: true)
+        #expect(try Self.json(message)
+            == #"{"by":"Julia","created_at":"\#(at)","enteredBy":"LoopFollow","eventType":"Alert Settings","podQuiet":true}"#)
+        #expect(Set(message.keys) == ["eventType", "created_at", "enteredBy", "by", "podQuiet"])
+        #expect(message["podQuiet"] as? Bool == true)
+        // Never sent as false: without it the key is not there.
+        #expect(LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, mute: .off)["podQuiet"] == nil)
+        #expect(LoopAlertNightscout.settingsMessage(rules: [.default(.low)], by: "Julia", now: Self.now)["podQuiet"] == nil)
+    }
+
+    @Test func podBannerWhileThePodBeeps() throws {
+        let banner = try #require(Self.banner(Self.pod()))
+        #expect(banner.phase == .beeping)
+        #expect(banner.stopsAt == Self.podStopsAt)
+        #expect(!banner.isLastHour)
+        #expect(banner.showsButton)
+        #expect(!banner.isWaiting)
+        #expect(!banner.isQuiet)
+        #expect(banner.title == LoopAlertText.podExpiredBeepingTitle)
+        #expect(banner.deadline == String(format: LoopAlertText.podDeliversUntil, LoopAlertFormat.time(Self.podStopsAt)))
+        // The button says the rest.
+        #expect(banner.status == nil)
+
+        // No expired pod: no banner.
+        #expect(Self.banner(nil) == nil)
+        #expect(Self.banner(nil, askedAt: Self.now) == nil)
+    }
+
+    @Test func podBannerHasNoButtonWhenThisPhoneCannotAsk() throws {
+        // Loop too old to take it: `pod` not in `remote`.
+        var doc = Self.remoteStateDocument()
+        doc["pod"] = ["stopsAt": Self.iso(Self.podStopsAt), "beeping": true] as [String: Any]
+        let oldLoop = try #require(LoopAlertState(document: doc))
+        #expect(oldLoop.pod != nil)
+        #expect(!LoopPodBanner.canAsk(state: oldLoop, canWrite: true))
+        // Loop takes it, but the Nightscout token can't write.
+        doc["remote"] = ["rules", "pod"]
+        let newLoop = try #require(LoopAlertState(document: doc))
+        #expect(!LoopPodBanner.canAsk(state: newLoop, canWrite: false))
+        #expect(LoopPodBanner.canAsk(state: newLoop, canWrite: true))
+        #expect(!LoopPodBanner.canAsk(state: nil, canWrite: true))
+
+        // The banner is there all the same, and says where it is done instead.
+        let banner = try #require(Self.banner(oldLoop.pod, canAsk: LoopPodBanner.canAsk(state: oldLoop, canWrite: true)))
+        #expect(banner.phase == .beeping)
+        #expect(!banner.showsButton)
+        #expect(banner.title == LoopAlertText.podExpiredBeepingTitle)
+        #expect(banner.status == LoopAlertText.podStopInLoop)
+        // A failed try from another phone: what happened, and where it is done.
+        let failed = try #require(Self.banner(Self.pod(failedAt: Self.now.addingTimeInterval(-60)), canAsk: false))
+        #expect(!failed.showsButton)
+        #expect(failed.status?.hasSuffix(LoopAlertText.podStopInLoop) == true)
+    }
+
+    @Test func podAskWaitsForANewerDocument() throws {
+        // The document is from `now`; the button is tapped 30 seconds later.
+        let askedAt = Self.now.addingTimeInterval(30)
+        let soon = askedAt.addingTimeInterval(10)
+        let waiting = try #require(Self.banner(Self.pod(), askedAt: askedAt, at: soon))
+        #expect(waiting.phase == .asked)
+        #expect(waiting.showsButton)
+        #expect(waiting.isWaiting)
+        #expect(waiting.title == LoopAlertText.podExpiredBeepingTitle)
+        #expect(waiting.status == LoopAlertText.podAsked)
+
+        // A document from before the send confirms nothing, whatever it says.
+        let quietAt = askedAt.addingTimeInterval(-5)
+        let older = Self.pod(beeping: false, quietAt: quietAt, quietBy: "Lasse")
+        #expect(Self.banner(older, askedAt: askedAt, updatedAt: askedAt.addingTimeInterval(-1), at: soon)?.phase == .asked)
+        #expect(Self.banner(older, askedAt: askedAt, updatedAt: nil, at: soon)?.phase == .asked)
+        #expect(LoopPodBanner.pendingAsk(pod: older, askedAt: askedAt, updatedAt: askedAt.addingTimeInterval(-1)) == askedAt)
+
+        // A newer document where the pod still beeps and nothing was tried: Loop hasn't taken it yet.
+        let later = askedAt.addingTimeInterval(120)
+        #expect(Self.banner(Self.pod(), askedAt: askedAt, updatedAt: askedAt.addingTimeInterval(60), at: later)?.phase == .asked)
+
+        // A newer document that shows it stopped: confirmed, with who and when, and when it starts again.
+        let stoppedAt = askedAt.addingTimeInterval(200)
+        let stopped = Self.pod(beeping: false, quietAt: stoppedAt, quietBy: "Julia")
+        let done = try #require(Self.banner(stopped, askedAt: askedAt, updatedAt: stoppedAt.addingTimeInterval(2), at: stoppedAt.addingTimeInterval(20)))
+        #expect(done.phase == .quiet(at: stoppedAt, by: "Julia"))
+        #expect(!done.showsButton)
+        #expect(!done.isWaiting)
+        #expect(done.isQuiet)
+        #expect(done.title == LoopAlertText.podExpiredTitle)
+        #expect(done.status == String(format: LoopAlertText.podQuietBy, "Julia", LoopAlertFormat.time(stoppedAt))
+            + " " + String(format: LoopAlertText.podBeepsAgainAt, LoopAlertFormat.time(Self.podStopsAt.addingTimeInterval(-3600))))
+        #expect(LoopPodBanner.pendingAsk(pod: stopped, askedAt: askedAt, updatedAt: stoppedAt.addingTimeInterval(2)) == nil)
+
+        // The same without an ask from here (stopped from another phone, or in Loop itself).
+        #expect(Self.banner(stopped, updatedAt: stoppedAt.addingTimeInterval(2), at: stoppedAt.addingTimeInterval(20)) == done)
+        #expect(LoopPodBanner.stopped(at: stoppedAt, by: "Loop") == String(format: LoopAlertText.podQuietInLoop, LoopAlertFormat.time(stoppedAt)))
+        #expect(LoopPodBanner.stopped(at: stoppedAt, by: nil) == String(format: LoopAlertText.podQuietAt, LoopAlertFormat.time(stoppedAt)))
+        #expect(LoopPodBanner.stopped(at: stoppedAt, by: " ") == String(format: LoopAlertText.podQuietAt, LoopAlertFormat.time(stoppedAt)))
+        #expect(LoopPodBanner.stopped(at: nil, by: "Julia") == LoopAlertText.podQuiet)
+
+        // An ask from before this pod expired was about an earlier pod.
+        let earlier = Self.podExpiredAt.addingTimeInterval(-3600)
+        #expect(Self.banner(Self.pod(), askedAt: earlier, updatedAt: earlier.addingTimeInterval(-60))?.phase == .beeping)
+    }
+
+    @Test func podAskThatDidNotReachThePod() throws {
+        let askedAt = Self.now.addingTimeInterval(30)
+        let failedAt = askedAt.addingTimeInterval(200)
+        let failed = try #require(Self.banner(Self.pod(failedAt: failedAt), askedAt: askedAt, updatedAt: failedAt.addingTimeInterval(2), at: failedAt.addingTimeInterval(20)))
+        #expect(failed.phase == .failed(at: failedAt))
+        // The button is back, to try again.
+        #expect(failed.showsButton)
+        #expect(!failed.isWaiting)
+        #expect(failed.title == LoopAlertText.podExpiredBeepingTitle)
+        #expect(failed.status == String(format: LoopAlertText.podFailed, LoopAlertFormat.time(failedAt)))
+
+        // Tried again: the old failure doesn't answer the new ask, also in a newer document.
+        let again = failedAt.addingTimeInterval(60)
+        #expect(Self.banner(Self.pod(failedAt: failedAt), askedAt: again, updatedAt: failedAt.addingTimeInterval(2), at: again.addingTimeInterval(5))?.phase == .asked)
+        #expect(Self.banner(Self.pod(failedAt: failedAt), askedAt: again, updatedAt: again.addingTimeInterval(30), at: again.addingTimeInterval(40))?.phase == .asked)
+        // The same failure in a document older than the ask doesn't answer it either.
+        #expect(Self.banner(Self.pod(failedAt: failedAt), askedAt: askedAt, updatedAt: askedAt.addingTimeInterval(-1), at: askedAt.addingTimeInterval(5))?.phase == .asked)
+
+        // A failed try nobody asked for from here (another phone's) shows too.
+        #expect(Self.banner(Self.pod(failedAt: Self.now.addingTimeInterval(-300)))?.phase == .failed(at: Self.now.addingTimeInterval(-300)))
+        // A stop after the failure settled it: when the pod beeps again that is a new alert, not a failure.
+        let settled = Self.pod(quietAt: Self.now.addingTimeInterval(-200), quietBy: "Julia", failedAt: Self.now.addingTimeInterval(-300))
+        #expect(Self.banner(settled)?.phase == .beeping)
+    }
+
+    @Test func podAskIsGivenUpAfterFifteenMinutes() throws {
+        let askedAt = Self.now.addingTimeInterval(30)
+        let before = askedAt.addingTimeInterval(LoopPodBanner.answerTimeout - 1)
+        let after = askedAt.addingTimeInterval(LoopPodBanner.answerTimeout)
+        #expect(LoopPodBanner.answerTimeout == 15 * 60)
+        #expect(Self.banner(Self.pod(), askedAt: askedAt, at: before)?.phase == .asked)
+        let gaveUp = try #require(Self.banner(Self.pod(), askedAt: askedAt, at: after))
+        #expect(gaveUp.phase == .noAnswer)
+        #expect(gaveUp.showsButton)
+        #expect(!gaveUp.isWaiting)
+        #expect(gaveUp.status == LoopAlertText.podNoAnswer)
+        // Also when Loop has written its document since, without a word about the pod.
+        #expect(Self.banner(Self.pod(), askedAt: askedAt, updatedAt: askedAt.addingTimeInterval(600), at: after)?.phase == .noAnswer)
+        // Loop answers late: that is what is shown.
+        let late = after.addingTimeInterval(300)
+        #expect(Self.banner(Self.pod(beeping: false, quietAt: late, quietBy: "Julia"), askedAt: askedAt, updatedAt: late.addingTimeInterval(1), at: late.addingTimeInterval(10))?.phase == .quiet(at: late, by: "Julia"))
+        // Given up on, and the document on hand says the pod is quiet: no «try again» for a quiet pod.
+        #expect(Self.banner(Self.pod(beeping: false), askedAt: askedAt, updatedAt: askedAt.addingTimeInterval(-1), at: after)?.phase == .quiet(at: nil, by: nil))
+    }
+
+    @Test func podBannerInTheLastHourAndAfter() throws {
+        let lastHour = Self.podStopsAt.addingTimeInterval(-3600)
+        #expect(Self.banner(Self.pod(), at: lastHour.addingTimeInterval(-1))?.isLastHour == false)
+
+        // The last hour: the pod has started a new alert and beeps again.
+        let stoppedAt = Self.now.addingTimeInterval(300)
+        let beepingAgain = Self.pod(quietAt: stoppedAt, quietBy: "Julia")
+        let banner = try #require(Self.banner(beepingAgain, askedAt: Self.now.addingTimeInterval(30), updatedAt: lastHour.addingTimeInterval(5), at: lastHour.addingTimeInterval(10)))
+        // The earlier ask was answered by the stop; this beeping is new.
+        #expect(banner.phase == .beeping)
+        #expect(banner.isLastHour)
+        #expect(banner.showsButton)
+        #expect(banner.title == String(format: LoopAlertText.podStopsAtTitle, LoopAlertFormat.time(Self.podStopsAt)))
+        #expect(banner.deadline == LoopAlertText.podNoInsulinAfter)
+        #expect(Self.banner(Self.pod(), at: lastHour)?.isLastHour == true)
+
+        // Stopped in the last hour: it says what happens when the pod stops.
+        let quietAt = lastHour.addingTimeInterval(600)
+        let quiet = try #require(Self.banner(Self.pod(beeping: false, quietAt: quietAt, quietBy: "Loop"), updatedAt: quietAt, at: quietAt.addingTimeInterval(30)))
+        #expect(quiet.phase == .quiet(at: quietAt, by: "Loop"))
+        #expect(quiet.isLastHour)
+        #expect(quiet.isQuiet)
+        #expect(quiet.title == String(format: LoopAlertText.podStopsAtTitle, LoopAlertFormat.time(Self.podStopsAt)))
+        #expect(quiet.status == String(format: LoopAlertText.podQuietInLoop, LoopAlertFormat.time(quietAt))
+            + " " + String(format: LoopAlertText.podBeepsWhenStopped, LoopAlertFormat.time(Self.podStopsAt)))
+
+        // Until the pod stops; from then on the pod tile says it, and the banner is gone.
+        #expect(Self.banner(Self.pod(), at: Self.podStopsAt.addingTimeInterval(-1)) != nil)
+        #expect(Self.banner(Self.pod(), at: Self.podStopsAt) == nil)
+        #expect(Self.banner(Self.pod(beeping: false), at: Self.podStopsAt.addingTimeInterval(3600)) == nil)
+        #expect(Self.banner(Self.pod(), askedAt: Self.podStopsAt.addingTimeInterval(-60), at: Self.podStopsAt.addingTimeInterval(1)) == nil)
+    }
 }

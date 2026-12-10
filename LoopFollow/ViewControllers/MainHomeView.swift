@@ -93,6 +93,10 @@ struct MainHomeView: View {
                 LoopAlertCard()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
+                // The pod past its 72 hours while it still delivers, and «Stopp pipingen»
+                LoopPodBannerCard()
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+
                 // Remote commands sent from here, until Loop has said what became of them
                 RemoteCommandCard()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)

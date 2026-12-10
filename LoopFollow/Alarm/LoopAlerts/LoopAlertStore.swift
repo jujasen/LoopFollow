@@ -39,6 +39,9 @@ final class LoopAlertStore: ObservableObject {
     @Published private(set) var remoteProblem: RemoteProblem?
     /// A change to Loop's own settings is on its way to Nightscout.
     @Published private(set) var isSendingRemote = false
+    /// When this phone last asked Loop to stop the expired pod's beeping; kept (also across a
+    /// relaunch) until Loop's state answers it or the pod is gone.
+    @Published private(set) var podAskedAt: Date?
 
     struct RemoteProblem: Equatable {
         var part: LoopAlertRemotePart
@@ -57,6 +60,7 @@ final class LoopAlertStore: ObservableObject {
     private static let ackQueueKey = "loopAlertPendingAcks"
     private static let localConfirmationsKey = "loopAlertLocalConfirmations"
     private static let criticalAskedKey = "loopAlertCriticalAsked"
+    private static let podAskedAtKey = "loopAlertPodAskedAt"
     private static let fingerprintKey = "loopAlertSubscriptionFingerprint"
     private static let uploadedAtKey = "loopAlertSubscriptionUploadedAt"
     nonisolated private static let noDataReadingKey = "loopAlertNoDataReading"
@@ -86,6 +90,7 @@ final class LoopAlertStore: ObservableObject {
         if let data = defaults.data(forKey: Self.localConfirmationsKey), let stored = try? JSONDecoder().decode([String: Date].self, from: data) {
             localConfirmations = stored.filter { Date().timeIntervalSince($0.value) < 24 * 3600 }
         }
+        podAskedAt = defaults.object(forKey: Self.podAskedAtKey) as? Date
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.didBecomeActive() }
         }
@@ -97,10 +102,9 @@ final class LoopAlertStore: ObservableObject {
         if !ackQueue.isEmpty {
             Task { await flushAcks() }
         }
-        // Opening the app shows Loop's state as it is now, also a confirmation made on another phone.
-        if settings.isOn {
-            Task { await refresh(force: true) }
-        }
+        // Opening the app shows Loop's state as it is now, also a confirmation made on another phone
+        // (and, also with alerts off here, an expired pod).
+        Task { await refresh(force: true) }
         Task {
             let before = criticalAlerts
             await refreshCriticalAlerts()
@@ -240,12 +244,14 @@ final class LoopAlertStore: ObservableObject {
                 if found != state { state = found }
                 forgetConfirmedLocally(in: found)
                 pruneRemoteOverlay()
+                prunePodAsk()
                 loopDocumentMissing = false
                 if let data = try? JSONSerialization.data(withJSONObject: raw) {
                     defaults.set(data, forKey: Self.stateCacheKey)
                 }
             } else {
                 state = nil
+                prunePodAsk()
                 loopDocumentMissing = true
                 defaults.removeObject(forKey: Self.stateCacheKey)
             }
@@ -484,10 +490,59 @@ final class LoopAlertStore: ObservableObject {
         }
     }
 
+    // MARK: The expired pod's beeping
+
+    /// What Home shows about an expired pod that still delivers; nil when there is none.
+    /// `canWrite`: the Nightscout token can write (`nsWriteAuth`).
+    func podBanner(canWrite: Bool, now: Date = Date()) -> LoopPodBanner? {
+        LoopPodBanner.make(
+            pod: state?.pod,
+            askedAt: podAskedAt,
+            updatedAt: state?.updatedAt,
+            canAsk: LoopPodBanner.canAsk(state: state, canWrite: canWrite),
+            now: now
+        )
+    }
+
+    /// Asks Loop to confirm the pod's expiry alert, so the pod stops beeping. Loop does it after
+    /// its next run and says in its state how it went. That can take a little longer than a
+    /// setting (Loop has to reach the pod first), so its state is read a few more times.
+    @discardableResult
+    func stopPodBeeping() async -> Bool {
+        await sendRemote(.pod, alsoReadAt: [420, 600, 900]) { by, now in
+            LoopAlertNightscout.settingsMessage(by: by, now: now, podQuiet: true)
+        } record: { _, now in
+            setPodAskedAt(now)
+        }
+    }
+
+    private func setPodAskedAt(_ date: Date?) {
+        guard date != podAskedAt else { return }
+        podAskedAt = date
+        if let date {
+            defaults.set(date, forKey: Self.podAskedAtKey)
+        } else {
+            defaults.removeObject(forKey: Self.podAskedAtKey)
+        }
+    }
+
+    /// Lets go of the ask once Loop's state has answered it, or the pod it was about is gone.
+    private func prunePodAsk(now: Date = Date()) {
+        guard let askedAt = podAskedAt else { return }
+        if let pod = state?.pod, now < pod.stopsAt,
+           LoopPodBanner.pendingAsk(pod: pod, askedAt: askedAt, updatedAt: state?.updatedAt) != nil
+        {
+            return
+        }
+        setPodAskedAt(nil)
+    }
+
     /// Posts one «Alert Settings» message for Loop's own settings. Sent, it is shown here at once
-    /// (the overlay) and Loop's state is read again 20 s, 2½ and 5½ minutes later.
+    /// (the overlay) and Loop's state is read again 20 s, 2½ and 5½ minutes later (and at
+    /// `alsoReadAt`, seconds after the send).
     private func sendRemote(
         _ part: LoopAlertRemotePart,
+        alsoReadAt later: [Int] = [],
         message: (_ by: String, _ now: Date) -> [String: Any],
         record: (inout LoopAlertRemoteOverlay, _ now: Date) -> Void
     ) async -> Bool {
@@ -507,7 +562,7 @@ final class LoopAlertStore: ObservableObject {
             remoteOverlay = overlay
             remoteProblem = nil
             LogManager.shared.log(category: .alarm, message: "Loop alerts: sent \(part.rawValue) to Loop")
-            followUpRemote()
+            followUpRemote(alsoAt: later)
             return true
         } catch SendError.http(let status) where status == 401 || status == 403 {
             remoteProblem = RemoteProblem(part: part, message: LoopAlertText.tokenCannotWrite)
@@ -519,18 +574,22 @@ final class LoopAlertStore: ObservableObject {
 
     /// Reads Loop's state again after it has had time to take the change, and lets go of what was
     /// sent once 10 minutes have passed.
-    private func followUpRemote() {
+    private func followUpRemote(alsoAt later: [Int] = []) {
         remoteFollowUp?.cancel()
         remoteFollowUp = Task { [weak self] in
             var waited = 0
-            for mark in [20, 150, 330] {
+            for mark in [20, 150, 330] + later {
                 try? await Task.sleep(nanoseconds: UInt64(mark - waited) * 1_000_000_000)
                 if Task.isCancelled { return }
                 waited = mark
                 await self?.refresh(force: true)
             }
-            try? await Task.sleep(nanoseconds: UInt64(LoopAlertRemoteOverlay.lifetime) * 1_000_000_000 - 325 * 1_000_000_000)
-            if Task.isCancelled { return }
+            // Just past the overlay's lifetime, unless the last read already was.
+            let rest = Int(LoopAlertRemoteOverlay.lifetime) + 5 - waited
+            if rest > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(rest) * 1_000_000_000)
+                if Task.isCancelled { return }
+            }
             self?.pruneRemoteOverlay()
         }
     }
@@ -617,13 +676,15 @@ final class LoopAlertStore: ObservableObject {
 
     // MARK: Hooks
 
-    /// After every glucose fetch: Loop's state, the subscription and the no-data check.
+    /// After every glucose fetch: Loop's state, the subscription and the no-data check. Loop's
+    /// state is read also with «Use alerts from Loop» off here: the expired pod on Home comes
+    /// from it, and is not one of Loop's alerts.
     func didFetchGlucose(latestReading: Date) {
         rescheduleNoData(latestReading: latestReading)
-        guard settings.isOn || settings.alarmsReplaced else { return }
+        let usesAlerts = settings.isOn || settings.alarmsReplaced
         Task {
             await refresh()
-            await ensureSubscription()
+            if usesAlerts { await ensureSubscription() }
         }
     }
 
