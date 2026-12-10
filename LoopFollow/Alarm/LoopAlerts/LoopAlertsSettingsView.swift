@@ -237,6 +237,8 @@ struct LoopAlertsSettingsView: View {
                 } else {
                     Label(LoopAlertText.alertsOffInLoop, systemImage: "bell.slash")
                         .foregroundColor(.orange)
+                    Text(String(format: LoopAlertText.noPhoneGetsAlerts, LoopAlertFormat.loopPhoneName(state)))
+                        .font(.footnote)
                     Text(LoopAlertText.alertsOffInLoopHint)
                         .font(.footnote)
                         .foregroundColor(.secondary)
@@ -336,7 +338,9 @@ struct LoopAlertsSettingsView: View {
                 } header: {
                     Text(LoopAlertFormat.capitalized(name))
                 } footer: {
-                    if state.acceptsRemote(.mute) {
+                    if !state.enabled {
+                        Text(LoopAlertText.loopPhoneOffFooter)
+                    } else if state.acceptsRemote(.mute) {
                         Text(LoopAlertText.loopPhoneFooter)
                     }
                 }
@@ -354,7 +358,12 @@ struct LoopAlertsSettingsView: View {
 
     @ViewBuilder
     private func loopPhoneMuteRows(_ state: LoopAlertState, name: String, now: Date) -> some View {
-        if let mute = state.activeMute(at: now) {
+        if case .off = state.loopPhoneAlerts(at: now) {
+            // Loop's whole alert system is off: nothing comes on that phone, muted or not, so
+            // the row must not say «as usual» and there is nothing to mute.
+            Label(String(format: LoopAlertText.loopPhoneAlertsOff, name), systemImage: "bell.slash")
+                .foregroundColor(.orange)
+        } else if let mute = state.activeMute(at: now) {
             VStack(alignment: .leading, spacing: 2) {
                 Label(LoopAlertFormat.muteStatus(mute, name: name), systemImage: "bell.slash.fill")
                     .foregroundColor(.orange)

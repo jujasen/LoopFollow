@@ -768,6 +768,20 @@ struct LoopAlertState: Equatable {
         loopPhoneMute.flatMap { $0.isActive(at: date) ? $0 : nil }
     }
 
+    /// What the Loop phone gets right now, in one answer. Loop's whole alert system being off
+    /// goes before everything else: then no phone gets anything, whatever the mute says.
+    enum LoopPhoneAlerts {
+        case off
+        case muted(Mute)
+        case asUsual
+    }
+
+    func loopPhoneAlerts(at date: Date) -> LoopPhoneAlerts {
+        guard enabled else { return .off }
+        if let mute = activeMute(at: date) { return .muted(mute) }
+        return .asUsual
+    }
+
     /// Reads Loop's document; unknown or broken parts are left out, never the whole.
     init?(document raw: [String: Any]) {
         guard raw["type"] as? String == LoopAlertNightscout.stateType else { return nil }

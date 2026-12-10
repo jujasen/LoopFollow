@@ -469,18 +469,6 @@
         }
       }
     },
-    "Alerts are turned off in Loop": {
-      "comment": "Status",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varsler er slått av i Loop"
-          }
-        }
-      }
-    },
     "Your old alarms stay as they are until alerts are turned on in Loop (Loop → Settings → Alerts).": {
       "comment": "Status hint",
       "extractionState": "manual",
@@ -489,18 +477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "De gamle alarmene dine står som før til varsler er slått på i Loop (Loop → Innstillinger → Varsler)."
-          }
-        }
-      }
-    },
-    "Alerts are on in Loop": {
-      "comment": "Status",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varsler er på i Loop"
           }
         }
       }
@@ -1369,42 +1345,6 @@
         }
       }
     },
-    "Turn Alerts Off in Loop…": {
-      "comment": "Loop alerts: button that turns off Loop's whole alert system, after a confirmation",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slå av varsler i Loop …"
-          }
-        }
-      }
-    },
-    "Turn Alerts On in Loop": {
-      "comment": "Loop alerts: button that turns Loop's alert system on again",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slå på varsler i Loop"
-          }
-        }
-      }
-    },
-    "Turn off alerts in Loop?": {
-      "comment": "Loop alerts: title of the confirmation before Loop's alerts are turned off",
-      "extractionState": "manual",
-      "localizations": {
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slå av varsler i Loop?"
-          }
-        }
-      }
-    },
     "Then no phone gets alerts from Loop: not %@ and not any LoopFollow. It stays like that until someone turns them on again, here or in Loop.": {
       "comment": "Loop alerts: what turning off Loop's alerts means (1: the Loop phone's name)",
       "extractionState": "manual",
@@ -1641,6 +1581,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pipingen stoppes i Loop."
+          }
+        }
+      }
+    },
+    "All alerts from Loop are turned off": {
+      "comment": "Status",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle varsler fra Loop er slått av"
+          }
+        }
+      }
+    },
+    "Turn Off All Alerts from Loop…": {
+      "comment": "Loop alerts: button that turns off Loop's whole alert system, after a confirmation",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå av alle varsler fra Loop …"
+          }
+        }
+      }
+    },
+    "Turn Alerts from Loop On Again": {
+      "comment": "Loop alerts: button that turns Loop's alert system on again",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå på varsler fra Loop igjen"
+          }
+        }
+      }
+    },
+    "Turn off all alerts from Loop?": {
+      "comment": "Loop alerts: title of the confirmation",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå av alle varsler fra Loop?"
+          }
+        }
+      }
+    },
+    "Alerts from Loop are on": {
+      "comment": "Status",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsler fra Loop er på"
+          }
+        }
+      }
+    },
+    "No alerts on %@: all alerts from Loop are turned off": {
+      "comment": "Loop alerts: the Loop phone gets nothing because Loop's whole alert system is off (1: the phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen varsler på %@: alle varsler fra Loop er slått av"
+          }
+        }
+      }
+    },
+    "No phone gets alerts from Loop now: not %@ and not any LoopFollow.": {
+      "comment": "Status: what it means that Loop's alert system is off (1: the Loop phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen telefon får varsler fra Loop nå: verken %@ eller noen LoopFollow."
+          }
+        }
+      }
+    },
+    "To quiet only that phone, turn alerts from Loop on again and use «Mute Alerts…» instead. Then every LoopFollow still gets them.": {
+      "comment": "Loop alerts: footer under the Loop phone while Loop's whole alert system is off",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vil du bare ha ro på den telefonen, slå på varsler fra Loop igjen og bruk «Demp varslene …» i stedet. Da får alle LoopFollow dem fortsatt."
           }
         }
       }

@@ -82,9 +82,9 @@ enum LoopAlertText {
     static var saveInLoop: String { String(localized: "Save in Loop", table: "LoopAlerts", comment: "Button") }
     static var status: String { String(localized: "Status", table: "LoopAlerts", comment: "Section") }
     static var loopHasNoAlerts: String { String(localized: "Loop has no alerts in Nightscout yet. It needs a newer Loop build.", table: "LoopAlerts", comment: "Status") }
-    static var alertsOffInLoop: String { String(localized: "Alerts are turned off in Loop", table: "LoopAlerts", comment: "Status") }
+    static var alertsOffInLoop: String { String(localized: "All alerts from Loop are turned off", table: "LoopAlerts", comment: "Status") }
     static var alertsOffInLoopHint: String { String(localized: "Your old alarms stay as they are until alerts are turned on in Loop (Loop → Settings → Alerts).", table: "LoopAlerts", comment: "Status hint") }
-    static var alertsOnInLoop: String { String(localized: "Alerts are on in Loop", table: "LoopAlerts", comment: "Status") }
+    static var alertsOnInLoop: String { String(localized: "Alerts from Loop are on", table: "LoopAlerts", comment: "Status") }
     static var subscribed: String { String(localized: "Signed up with Loop %@", table: "LoopAlerts", comment: "Status (1: time)") }
     static var sending: String { String(localized: "Sending …", table: "LoopAlerts", comment: "Status") }
     static var lastPush: String { String(localized: "Loop's last push here: %@ (answer %d)", table: "LoopAlerts", comment: "Status (1: time, 2: APNs status)") }
@@ -104,6 +104,9 @@ enum LoopAlertText {
     static var remoteSent: String { String(localized: "Sent. Loop uses it after its next run, within 5 minutes.", table: "LoopAlerts", comment: "Loop alerts: a change to Loop's own settings was sent") }
     static var loopPhoneFallback: String { String(localized: "the Loop phone", table: "LoopAlerts", comment: "Loop alerts: the phone Loop runs on, when Loop gives no name for it; used inside sentences and as a header") }
     static var loopPhoneNeedsUpdate: String { String(localized: "Update Loop to change its phone's alerts from here.", table: "LoopAlerts", comment: "Loop alerts: this Loop doesn't take changes to the Loop phone's alerts from LoopFollow") }
+    static var loopPhoneAlertsOff: String { String(localized: "No alerts on %@: all alerts from Loop are turned off", table: "LoopAlerts", comment: "Loop alerts: the Loop phone gets nothing because Loop's whole alert system is off (1: the phone's name)") }
+    static var noPhoneGetsAlerts: String { String(localized: "No phone gets alerts from Loop now: not %@ and not any LoopFollow.", table: "LoopAlerts", comment: "Status: what it means that Loop's alert system is off (1: the Loop phone's name)") }
+    static var loopPhoneOffFooter: String { String(localized: "To quiet only that phone, turn alerts from Loop on again and use «Mute Alerts…» instead. Then every LoopFollow still gets them.", table: "LoopAlerts", comment: "Loop alerts: footer under the Loop phone while Loop's whole alert system is off") }
     static var loopPhoneAlertsAsUsual: String { String(localized: "Alerts come as usual on %@", table: "LoopAlerts", comment: "Loop alerts: the Loop phone is not muted (1: the phone's name)") }
     static var loopPhoneMutedUntil: String { String(localized: "Muted on %1$@ until %2$@", table: "LoopAlerts", comment: "Loop alerts: the Loop phone's alerts are muted (1: the phone's name, 2: time)") }
     static var loopPhoneMutedUntilTurnedOn: String { String(localized: "Muted on %@ until you turn them on", table: "LoopAlerts", comment: "Loop alerts: the Loop phone's alerts are muted with no end (1: the phone's name)") }
@@ -121,9 +124,9 @@ enum LoopAlertText {
     static var onLoopPhone: String { String(localized: "On %@", table: "LoopAlerts", comment: "Loop alerts: header above the Loop phone's day and night levels (1: the phone's name)") }
     static var loopPhoneLevelsFooter: String { String(localized: "Only %@. The choice is sent to Loop when you tap it.", table: "LoopAlerts", comment: "Loop alerts: footer under the Loop phone's day and night levels (1: the phone's name)") }
     static var levelOffInfoThere: String { String(localized: "No notification on that phone.", table: "LoopAlerts", comment: "Delivery level description for the Loop phone: off") }
-    static var turnAlertsOffInLoop: String { String(localized: "Turn Alerts Off in Loop…", table: "LoopAlerts", comment: "Loop alerts: button that turns off Loop's whole alert system, after a confirmation") }
-    static var turnAlertsOnInLoop: String { String(localized: "Turn Alerts On in Loop", table: "LoopAlerts", comment: "Loop alerts: button that turns Loop's alert system on again") }
-    static var turnAlertsOffTitle: String { String(localized: "Turn off alerts in Loop?", table: "LoopAlerts", comment: "Loop alerts: title of the confirmation before Loop's alerts are turned off") }
+    static var turnAlertsOffInLoop: String { String(localized: "Turn Off All Alerts from Loop…", table: "LoopAlerts", comment: "Loop alerts: button that turns off Loop's whole alert system, after a confirmation") }
+    static var turnAlertsOnInLoop: String { String(localized: "Turn Alerts from Loop On Again", table: "LoopAlerts", comment: "Loop alerts: button that turns Loop's alert system on again") }
+    static var turnAlertsOffTitle: String { String(localized: "Turn off all alerts from Loop?", table: "LoopAlerts", comment: "Loop alerts: title of the confirmation before Loop's alerts are turned off") }
     static var turnAlertsOffMessage: String { String(localized: "Then no phone gets alerts from Loop: not %@ and not any LoopFollow. It stays like that until someone turns them on again, here or in Loop.", table: "LoopAlerts", comment: "Loop alerts: what turning off Loop's alerts means (1: the Loop phone's name)") }
     static var turnOff: String { String(localized: "Turn Off", table: "LoopAlerts", comment: "Loop alerts: confirms turning off Loop's alerts") }
     static var cancel: String { String(localized: "Cancel", table: "LoopAlerts", comment: "Loop alerts: cancels a confirmation") }

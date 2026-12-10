@@ -833,6 +833,26 @@ struct LoopAlertTests {
         #expect(timed != open)
     }
 
+    /// 10 December 2026: Julia turned alerts off in Loop from the status section, and the Loop
+    /// phone's section still said «alerts come as usual». Off goes before the mute and before
+    /// «as usual»: then no phone gets anything.
+    @Test("#off in Loop is never «as usual» on the Loop phone")
+    func offInLoopIsNeverAsUsualOnTheLoopPhone() {
+        let mute = LoopAlertState.Mute(since: nil, until: nil, by: "Julia")
+        if case .asUsual = LoopAlertState(enabled: true, rules: []).loopPhoneAlerts(at: Self.now) {} else {
+            Issue.record("on and not muted is «as usual»")
+        }
+        if case .muted = LoopAlertState(enabled: true, rules: [], loopPhoneMute: mute).loopPhoneAlerts(at: Self.now) {} else {
+            Issue.record("on and muted is «muted»")
+        }
+        if case .off = LoopAlertState(enabled: false, rules: []).loopPhoneAlerts(at: Self.now) {} else {
+            Issue.record("off in Loop must not read as «as usual»")
+        }
+        if case .off = LoopAlertState(enabled: false, rules: [], loopPhoneMute: mute).loopPhoneAlerts(at: Self.now) {} else {
+            Issue.record("off in Loop goes before the mute")
+        }
+    }
+
     // MARK: The expired pod and its beeping (contract: pod quiet v1)
 
     private static let podExpiredAt = now.addingTimeInterval(-2 * 3600)
