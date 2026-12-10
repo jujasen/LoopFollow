@@ -49,7 +49,7 @@ private struct AIBolusSuggestionRow: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                 if suggestion.isEveningWatch {
-                    Label(suggestion.basis == "ai" ? EveningWatchText.suggestedByAI : EveningWatchText.suggestedByWatch, systemImage: suggestion.basis == "ai" ? "sparkles" : "chart.line.uptrend.xyaxis")
+                    Label(suggestion.basis == "ai" ? EveningWatchText.suggestedByAI : suggestion.aiSilent ? EveningWatchText.suggestedWithoutAI : EveningWatchText.suggestedByWatch, systemImage: suggestion.basis == "ai" ? "sparkles" : "chart.line.uptrend.xyaxis")
                         .font(.caption.weight(.semibold))
                         .foregroundColor(suggestion.basis == "ai" ? .purple : .secondary)
                 }

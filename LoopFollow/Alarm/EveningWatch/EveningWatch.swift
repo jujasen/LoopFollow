@@ -87,6 +87,8 @@ enum EveningWatch {
             /// "ai" when the insight's AI asked for it.
             var basis: String? = nil
             var aiReason: String? = nil
+            /// The AI gave no assessment when the watch asked: its own limits.
+            var aiSilent: Bool? = nil
 
             var isAutomatic: Bool { kind == "automatic" }
         }
@@ -130,7 +132,7 @@ enum EveningWatch {
                 return Action(id: id, kind: kind, trigger: item["trigger"] as? String, date: date, glucose: EveningWatch.number(item["glucose"]),
                               units: units, state: state, givenUnits: EveningWatch.number(item["givenUnits"]), iob: EveningWatch.number(item["iob"]),
                               change30: EveningWatch.number(item["change30"]), givenFrom: item["givenFrom"] as? String,
-                              basis: item["basis"] as? String, aiReason: item["aiReason"] as? String)
+                              basis: item["basis"] as? String, aiReason: item["aiReason"] as? String, aiSilent: item["aiSilent"] as? Bool)
             }
             entries = (entry["entries"] as? [[String: Any]] ?? []).compactMap { item in
                 guard let kind = item["kind"] as? String, let date = (item["date"] as? String).flatMap(NightscoutUtils.parseDate) else { return nil }

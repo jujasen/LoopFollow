@@ -161,6 +161,10 @@ enum EveningWatchText {
             return String(localized: "Suggestion no longer needed", table: "EveningWatch", comment: "Evening watch log")
         case "stopped":
             return String(format: String(localized: "Automatic turned off after %@", table: "EveningWatch", comment: "Evening watch log (1: lowest glucose)"), mmol(value))
+        case "aiSaysWait":
+            return String(localized: "The AI says wait", table: "EveningWatch", comment: "High watch log: the insight's AI says no correction now")
+        case "askingAI":
+            return String(format: String(localized: "Would give %@ U, asks the AI first", table: "EveningWatch", comment: "High watch log: it would correct and waits for a fresh assessment from the insight's AI (1: units)"), units(value))
         default:
             return entry.kind
         }
@@ -201,6 +205,10 @@ enum EveningWatchText {
 extension EveningWatchText {
     static var suggestedByAI: String {
         String(localized: "Suggested by the AI", table: "EveningWatch", comment: "High watch: the suggestion came from the insight's AI")
+    }
+
+    static var suggestedWithoutAI: String {
+        String(localized: "The AI did not answer: the high watch's own limits", table: "EveningWatch", comment: "High watch: it follows the AI, but got no assessment and went by its own rules")
     }
 
     static var suggestedByWatch: String {

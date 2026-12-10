@@ -79,7 +79,7 @@ struct EveningWatchLogView: View {
                                     .font(.caption.weight(.semibold))
                                     .foregroundColor(action.givenFrom == "loopFollow" ? .indigo : .secondary)
                             }
-                            Text(action.basis == "ai" ? "✨ " + (action.aiReason ?? EveningWatchText.suggestedByAI) : EveningWatchText.describe(action))
+                            Text(action.basis == "ai" ? "✨ " + (action.aiReason ?? EveningWatchText.suggestedByAI) : action.aiSilent == true ? EveningWatchText.suggestedWithoutAI + " · " + EveningWatchText.describe(action) : EveningWatchText.describe(action))
                                 .font(.footnote)
                                 .foregroundColor(.secondary)
                         }

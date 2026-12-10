@@ -45,6 +45,8 @@ struct AIBolusSuggestion: Equatable, Identifiable {
     var nsID: String?
     /// "ai" when the high watch's suggestion came from the insight's AI.
     var basis: String?
+    /// The watch follows the AI, but got no assessment when it asked and went by its own limits.
+    var aiSilent: Bool = false
 
     var isEveningWatch: Bool { source == EveningWatch.source }
 
@@ -74,6 +76,7 @@ struct AIBolusSuggestion: Equatable, Identifiable {
         source = entry["source"] as? String
         nsID = entry["_id"] as? String
         basis = entry["basis"] as? String
+        aiSilent = entry["aiSilent"] as? Bool ?? false
     }
 
     init(id: String, date: Date, expiresAt: Date, units: Double, reason: String, foodType: String? = nil, mealName: String? = nil, source: String? = nil, nsID: String? = nil) {
