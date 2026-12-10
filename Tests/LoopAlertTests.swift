@@ -1047,6 +1047,18 @@ struct LoopAlertTests {
         #expect(Self.banner(Self.pod(beeping: false), askedAt: askedAt, updatedAt: askedAt.addingTimeInterval(-1), at: after)?.phase == .quiet(at: nil, by: nil))
     }
 
+    @Test func podBannerClaimsNoStopLoopHasNotReported() throws {
+        // Quiet, but Loop has not said anyone stopped the beeping (the pod may not have begun):
+        // the card says the pod is expired and how long it delivers, nothing about a stop.
+        let early = try #require(Self.banner(Self.pod(beeping: false)))
+        #expect(early.phase == .quiet(at: nil, by: nil))
+        #expect(early.status == nil)
+        #expect(!early.showsButton)
+        // In the last hour it still says what happens when the pod stops.
+        let late = try #require(Self.banner(Self.pod(beeping: false), at: Self.podStopsAt.addingTimeInterval(-600)))
+        #expect(late.status == String(format: LoopAlertText.podBeepsWhenStopped, LoopAlertFormat.time(Self.podStopsAt)))
+    }
+
     @Test func podBannerInTheLastHourAndAfter() throws {
         let lastHour = Self.podStopsAt.addingTimeInterval(-3600)
         #expect(Self.banner(Self.pod(), at: lastHour.addingTimeInterval(-1))?.isLastHour == false)

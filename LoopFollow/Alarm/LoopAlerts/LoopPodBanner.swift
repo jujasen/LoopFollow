@@ -117,6 +117,9 @@ struct LoopPodBanner: Equatable {
             let next = isLastHour
                 ? String(format: LoopAlertText.podBeepsWhenStopped, LoopAlertFormat.time(stopsAt))
                 : String(format: LoopAlertText.podBeepsAgainAt, LoopAlertFormat.time(lastHourStartsAt))
+            // Loop has not said the beeping was stopped (the pod may not have begun yet): nothing
+            // is claimed about it, only what comes.
+            guard at != nil else { return isLastHour ? next : nil }
             return Self.stopped(at: at, by: by) + " " + next
         }
     }
