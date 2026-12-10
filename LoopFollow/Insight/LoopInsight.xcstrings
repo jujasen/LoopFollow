@@ -1692,6 +1692,28 @@
           }
         }
       }
+    },
+    "Sent to Loop. Loop takes it at its next run, within about 5 minutes.": {
+      "comment": "Insight profile: a fact written in LoopFollow that Loop has not taken yet",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt til Loop. Loop tar det ved neste runde, innen ca. 5 minutter."
+          }
+        }
+      }
+    },
+    "Done": {
+      "comment": "Insight: closes the keyboard",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ferdig"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

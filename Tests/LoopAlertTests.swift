@@ -546,4 +546,290 @@ struct LoopAlertTests {
         #expect(Set(restored.filter(\.isEnabled).map(\.id)) == Set([low.id, urgent.id, missed.id, notLooping.id, battery.id]))
         #expect(restored.first { $0.id == high.id }?.isEnabled == false)
     }
+
+    // MARK: Loop's own settings, changed from here (contract: alerts remote v1)
+
+    /// Loop's document with the fields a Loop from 10 December 2026 writes.
+    private static func remoteStateDocument(mute: Any = NSNull()) -> [String: Any] {
+        var doc = stateDocument()
+        doc["remote"] = ["rules", "enabled", "loopPhone", "mute"]
+        doc["loopPhone"] = [
+            "person": "Walters telefon",
+            "night": ["start": 1260, "end": 390],
+            "delivery": [
+                "urgentLow": ["day": "critical", "night": "silent", "receive": true, "sound": "day"],
+                "low": ["day": "sound", "night": "off"],
+                // v1 only: read as levels.
+                "high": ["receive": true, "sound": "never"],
+                // A kind this app doesn't know, and a broken entry: left out, the rest stays.
+                "somethingNew": ["day": "sound", "night": "sound"],
+                "notLooping": "broken",
+            ],
+        ] as [String: Any]
+        doc["loopPhoneMute"] = mute
+        return doc
+    }
+
+    @Test func oldStateDocumentHasNoRemoteParts() throws {
+        // The document as a Loop before the remote parts writes it: no `remote`, no `loopPhoneMute`.
+        let state = try #require(LoopAlertState(document: Self.stateDocument()))
+        #expect(state.remote.isEmpty)
+        for part in LoopAlertRemotePart.allCases {
+            #expect(!state.acceptsRemote(part))
+            #expect(!state.acceptsRemote(part.rawValue))
+        }
+        #expect(state.loopPhoneMute == nil)
+        #expect(state.activeMute(at: Self.now) == nil)
+        #expect(state.loopPhoneDelivery.isEmpty)
+        // The night was already there.
+        #expect(state.loopPhoneNight == LoopAlertNight(start: 1320, end: 420))
+        // The rest reads as before.
+        #expect(state.enabled)
+        #expect(state.loopPhonePerson == "Loop-telefonen")
+        #expect(state.episodes.count == 3)
+
+        // Without a `loopPhone` at all nothing is known about it.
+        var bare = Self.stateDocument()
+        bare.removeValue(forKey: "loopPhone")
+        let none = try #require(LoopAlertState(document: bare))
+        #expect(none.loopPhoneNight == nil)
+        #expect(none.loopPhonePerson == nil)
+        #expect(none.loopPhoneDelivery.isEmpty)
+    }
+
+    @Test func stateReadsRemotePartsAndTheLoopPhone() throws {
+        let state = try #require(LoopAlertState(document: Self.remoteStateDocument()))
+        #expect(state.remote == ["rules", "enabled", "loopPhone", "mute"])
+        #expect(state.acceptsRemote("loopPhone"))
+        #expect(state.acceptsRemote("mute"))
+        #expect(state.acceptsRemote(.enabled))
+        #expect(!state.acceptsRemote("somethingElse"))
+        #expect(state.loopPhonePerson == "Walters telefon")
+        #expect(state.loopPhoneNight == LoopAlertNight(start: 1260, end: 390))
+        #expect(state.loopPhoneDelivery[.urgentLow] == LoopAlertDelivery(day: .critical, night: .silent))
+        #expect(state.loopPhoneDelivery[.low] == LoopAlertDelivery(day: .sound, night: .off))
+        #expect(state.loopPhoneDelivery[.high] == LoopAlertDelivery(day: .silent, night: .silent))
+        #expect(state.loopPhoneDelivery[.notLooping] == nil)
+        #expect(state.loopPhoneDelivery.count == 3)
+        // A kind the document doesn't list shows Loop's own standard for the Loop phone.
+        #expect(state.loopPhoneLevels(.notLooping) == LoopAlertDelivery(day: .off, night: .off))
+        #expect(state.loopPhoneLevels(.fallingFast) == LoopAlertDelivery(day: .sound, night: .silent))
+        #expect(state.loopPhoneLevels(.low) == LoopAlertDelivery(day: .sound, night: .off))
+        // `loopPhoneMute: null`: not muted.
+        #expect(state.loopPhoneMute == nil)
+
+        // Only some parts listed: only those are accepted.
+        var partial = Self.remoteStateDocument()
+        partial["remote"] = ["rules", 7, "mute"] as [Any]
+        let some = try #require(LoopAlertState(document: partial))
+        #expect(some.remote == ["rules", "mute"])
+        #expect(!some.acceptsRemote(.loopPhone))
+
+        // A night outside the day is not a night.
+        var odd = Self.remoteStateDocument()
+        odd["loopPhone"] = ["person": "X", "night": ["start": 1500, "end": 420]] as [String: Any]
+        #expect(try #require(LoopAlertState(document: odd)).loopPhoneNight == nil)
+    }
+
+    @Test func muteHoldsUntilItsEnd() throws {
+        let since = Self.now.addingTimeInterval(-600)
+        let until = Self.now.addingTimeInterval(3000)
+        let timed = try #require(LoopAlertState(document: Self.remoteStateDocument(mute: ["since": Self.iso(since), "until": Self.iso(until), "by": "Julia"])))
+        let mute = try #require(timed.loopPhoneMute)
+        #expect(mute.since == since)
+        #expect(mute.until == until)
+        #expect(mute.by == "Julia")
+        #expect(mute.isActive(at: Self.now))
+        #expect(mute.isActive(at: until.addingTimeInterval(-1)))
+        // At its end and after, it is over.
+        #expect(!mute.isActive(at: until))
+        #expect(!mute.isActive(at: until.addingTimeInterval(60)))
+        #expect(timed.activeMute(at: Self.now) == mute)
+        #expect(timed.activeMute(at: until.addingTimeInterval(60)) == nil)
+
+        // `until: null`, `by: null`: until someone turns them on again.
+        let open = try #require(LoopAlertState(document: Self.remoteStateDocument(mute: ["since": Self.iso(since), "until": NSNull(), "by": NSNull()] as [String: Any])))
+        let forever = try #require(open.loopPhoneMute)
+        #expect(forever.until == nil)
+        #expect(forever.by == nil)
+        #expect(forever.isActive(at: Self.now.addingTimeInterval(365 * 86400)))
+
+        // Anything but an object is no mute.
+        #expect(try #require(LoopAlertState(document: Self.remoteStateDocument(mute: "yes"))).loopPhoneMute == nil)
+        #expect(LoopAlertState.Mute(since: nil, until: nil, by: nil).isActive(at: Self.now))
+    }
+
+    @Test func memberwiseStateKeepsItsDefaults() {
+        let state = LoopAlertState(enabled: true, rules: LoopAlertRule.defaults)
+        #expect(state.remote.isEmpty)
+        #expect(state.loopPhoneNight == nil)
+        #expect(state.loopPhoneDelivery.isEmpty)
+        #expect(state.loopPhoneMute == nil)
+    }
+
+    /// The message as JSON text with sorted keys, as Nightscout gets it.
+    private static func json(_ message: [String: Any]) throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: message, options: [.sortedKeys, .withoutEscapingSlashes]), as: UTF8.self)
+    }
+
+    @Test func remoteMessagesCarryOnlyWhatChanges() throws {
+        let at = Self.iso(Self.now)
+        let envelope = #""by":"Julia","created_at":"\#(at)","enteredBy":"LoopFollow""#
+
+        // Loop's master switch (the keys sorted, so `enabled` comes before `enteredBy`).
+        #expect(try Self.json(LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, enabled: false))
+            == #"{"by":"Julia","created_at":"\#(at)","enabled":false,"enteredBy":"LoopFollow","eventType":"Alert Settings"}"#)
+        #expect(LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, enabled: true)["enabled"] as? Bool == true)
+
+        // The Loop phone's night window, alone.
+        #expect(try Self.json(LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, loopPhoneNight: LoopAlertNight(start: 1260, end: 390)))
+            == #"{\#(envelope),"eventType":"Alert Settings","loopPhone":{"night":{"end":390,"start":1260}}}"#)
+
+        // One kind's levels, alone: day and night, and none of the v1 fields.
+        #expect(try Self.json(LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, loopPhoneDelivery: [.high: LoopAlertDelivery(day: .sound, night: .off)]))
+            == #"{\#(envelope),"eventType":"Alert Settings","loopPhone":{"delivery":{"high":{"day":"sound","night":"off"}}}}"#)
+
+        // Mute until a time, until turned on again, and unmute.
+        let until = Self.now.addingTimeInterval(3600)
+        #expect(try Self.json(LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, mute: .on(until: until)))
+            == #"{\#(envelope),"eventType":"Alert Settings","loopPhoneMute":{"on":true,"until":"\#(Self.iso(until))"}}"#)
+        #expect(try Self.json(LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, mute: .on(until: nil)))
+            == #"{\#(envelope),"eventType":"Alert Settings","loopPhoneMute":{"on":true}}"#)
+        #expect(try Self.json(LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, mute: .off))
+            == #"{\#(envelope),"eventType":"Alert Settings","loopPhoneMute":{"on":false}}"#)
+
+        // Nothing asked for: the envelope only, no empty `loopPhone`, no `rules`.
+        let empty = LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now)
+        #expect(Set(empty.keys) == ["eventType", "created_at", "enteredBy", "by"])
+
+        // Everything at once keeps each key.
+        let all = LoopAlertNightscout.settingsMessage(by: "Julia", now: Self.now, enabled: true, loopPhoneNight: .default,
+                                                      loopPhoneDelivery: [.low: LoopAlertDelivery(day: .critical, night: .critical), .high: LoopAlertDelivery(day: .off, night: .off)], mute: .off)
+        #expect(Set(all.keys) == ["eventType", "created_at", "enteredBy", "by", "enabled", "loopPhone", "loopPhoneMute"])
+        let phone = try #require(all["loopPhone"] as? [String: Any])
+        #expect(Set(phone.keys) == ["night", "delivery"])
+        #expect(Set((phone["delivery"] as? [String: Any] ?? [:]).keys) == ["low", "high"])
+
+        // The rules message is as before.
+        let rules = LoopAlertNightscout.settingsMessage(rules: [.default(.low)], by: "Julia", now: Self.now)
+        #expect(Set(rules.keys) == ["eventType", "created_at", "enteredBy", "by", "rules"])
+    }
+
+    @Test func muteUntilFiveIsOfferedUntilQuarterToFive() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Oslo"))
+        func at(_ hour: Int, _ minute: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: hour, minute: minute))!
+        }
+        #expect(LoopAlertMuteRequest.fivePM(now: at(8, 30), calendar: calendar) == at(17, 0))
+        #expect(LoopAlertMuteRequest.fivePM(now: at(16, 45), calendar: calendar) == at(17, 0))
+        #expect(LoopAlertMuteRequest.fivePM(now: at(16, 46), calendar: calendar) == nil)
+        #expect(LoopAlertMuteRequest.fivePM(now: at(17, 0), calendar: calendar) == nil)
+        #expect(LoopAlertMuteRequest.fivePM(now: at(21, 0), calendar: calendar) == nil)
+    }
+
+    @Test func sentChangesShowUntilLoopHasThem() throws {
+        let document = Self.remoteStateDocument()
+        let state = try #require(LoopAlertState(document: document)) // updatedAt == now
+        let sentAt = Self.now.addingTimeInterval(30)
+        let until = sentAt.addingTimeInterval(3600)
+        var overlay = LoopAlertRemoteOverlay()
+        #expect(overlay.isEmpty)
+        overlay.enabled = .init(value: false, at: sentAt)
+        overlay.night = .init(value: LoopAlertNight(start: 1200, end: 360), at: sentAt)
+        overlay.delivery[.low] = .init(value: LoopAlertDelivery(day: .silent, night: .silent), at: sentAt)
+        overlay.mute = .init(value: .on(until: until), at: sentAt)
+        #expect(!overlay.isEmpty)
+
+        // Shown at once, over what Loop says.
+        let soon = sentAt.addingTimeInterval(5)
+        let shown = overlay.applied(to: state, person: "Julia", now: soon)
+        #expect(shown.enabled == false)
+        #expect(shown.loopPhoneNight == LoopAlertNight(start: 1200, end: 360))
+        #expect(shown.loopPhoneDelivery[.low] == LoopAlertDelivery(day: .silent, night: .silent))
+        #expect(shown.loopPhoneDelivery[.urgentLow] == LoopAlertDelivery(day: .critical, night: .silent))
+        #expect(shown.activeMute(at: soon) == LoopAlertState.Mute(since: sentAt, until: until, by: "Julia"))
+        #expect(overlay.isWaiting(now: soon))
+        // Loop's own state is untouched.
+        #expect(state.enabled)
+
+        // A document from before the send confirms nothing, whatever it says.
+        var same = overlay
+        same.prune(confirmedBy: state, now: soon)
+        #expect(same == overlay)
+
+        // A newer document that still has the old values: keep showing what was sent.
+        var newer = document
+        newer["updatedAt"] = Self.iso(sentAt.addingTimeInterval(60))
+        var waiting = overlay
+        waiting.prune(confirmedBy: LoopAlertState(document: newer), now: sentAt.addingTimeInterval(70))
+        #expect(waiting == overlay)
+
+        // A newer document with some of it: those are let go, the rest stays.
+        newer["enabled"] = false
+        newer["loopPhoneMute"] = ["since": Self.iso(sentAt), "until": Self.iso(until), "by": "Julia"]
+        var partly = overlay
+        partly.prune(confirmedBy: LoopAlertState(document: newer), now: sentAt.addingTimeInterval(70))
+        #expect(partly.enabled == nil)
+        #expect(partly.mute == nil)
+        #expect(partly.night != nil)
+        #expect(partly.delivery[.low] != nil)
+
+        // With all of it, nothing is left.
+        newer["loopPhone"] = ["person": "Walters telefon", "night": ["start": 1200, "end": 360], "delivery": ["low": ["day": "silent", "night": "silent"]]] as [String: Any]
+        partly.prune(confirmedBy: LoopAlertState(document: newer), now: sentAt.addingTimeInterval(70))
+        #expect(partly.isEmpty)
+
+        // After 10 minutes without an answer: what Loop says is shown, and the overlay lets go.
+        let late = sentAt.addingTimeInterval(LoopAlertRemoteOverlay.lifetime + 1)
+        #expect(overlay.applied(to: state, person: "Julia", now: late) == state)
+        #expect(!overlay.isWaiting(now: late))
+        var expired = overlay
+        expired.prune(confirmedBy: state, now: late)
+        #expect(expired.isEmpty)
+        // Just before, it still holds.
+        #expect(overlay.isWaiting(now: sentAt.addingTimeInterval(LoopAlertRemoteOverlay.lifetime - 1)))
+    }
+
+    @Test func sentMuteMatchesWhatLoopShows() {
+        let until = Self.now.addingTimeInterval(3600)
+        let timed = LoopAlertState.Mute(since: Self.now, until: until.addingTimeInterval(0.4), by: "Julia")
+        let open = LoopAlertState.Mute(since: Self.now, until: nil, by: nil)
+        #expect(LoopAlertRemoteOverlay.matches(.on(until: until), timed, now: Self.now))
+        #expect(!LoopAlertRemoteOverlay.matches(.on(until: until.addingTimeInterval(1800)), timed, now: Self.now))
+        #expect(!LoopAlertRemoteOverlay.matches(.on(until: nil), timed, now: Self.now))
+        #expect(LoopAlertRemoteOverlay.matches(.on(until: nil), open, now: Self.now))
+        #expect(!LoopAlertRemoteOverlay.matches(.on(until: until), open, now: Self.now))
+        #expect(!LoopAlertRemoteOverlay.matches(.on(until: until), nil, now: Self.now))
+        // Unmuted: no mute, or one that is over.
+        #expect(LoopAlertRemoteOverlay.matches(.off, nil, now: Self.now))
+        #expect(LoopAlertRemoteOverlay.matches(.off, timed, now: until.addingTimeInterval(60)))
+        #expect(!LoopAlertRemoteOverlay.matches(.off, timed, now: Self.now))
+
+        // An unmute sent here hides a mute Loop still shows.
+        var overlay = LoopAlertRemoteOverlay()
+        overlay.mute = .init(value: .off, at: Self.now)
+        let muted = LoopAlertState(enabled: true, rules: LoopAlertRule.defaults, loopPhoneMute: open)
+        #expect(overlay.applied(to: muted, person: "Julia", now: Self.now.addingTimeInterval(5)).loopPhoneMute == nil)
+    }
+
+    @Test func loopPhoneNameAndSummaries() {
+        let named = LoopAlertState(enabled: true, rules: LoopAlertRule.defaults, loopPhonePerson: "  Walters telefon ")
+        #expect(LoopAlertFormat.loopPhoneName(named) == "Walters telefon")
+        let unnamed = LoopAlertState(enabled: true, rules: LoopAlertRule.defaults, loopPhonePerson: " ")
+        #expect(LoopAlertFormat.loopPhoneName(unnamed) == LoopAlertText.loopPhoneFallback)
+        #expect(LoopAlertFormat.loopPhoneName(nil) == LoopAlertText.loopPhoneFallback)
+        #expect(LoopAlertFormat.capitalized("the Loop phone") == "The Loop phone")
+        #expect(LoopAlertFormat.capitalized("") == "")
+        // Off on the Loop phone is not «off on this phone».
+        let off = LoopAlertDelivery(day: .off, night: .off)
+        #expect(LoopAlertFormat.deliverySummary(off, off: LoopAlertText.levelOff) == LoopAlertText.levelOff)
+        #expect(LoopAlertFormat.deliverySummary(off) == LoopAlertText.offOnThisPhone)
+        // The mute in words carries the phone's name.
+        let open = LoopAlertFormat.muteStatus(LoopAlertState.Mute(since: nil, until: nil, by: nil), name: "Walters telefon")
+        #expect(open == String(format: LoopAlertText.loopPhoneMutedUntilTurnedOn, "Walters telefon"))
+        let timed = LoopAlertFormat.muteStatus(LoopAlertState.Mute(since: nil, until: Self.now, by: nil), name: "Walters telefon")
+        #expect(timed.contains("Walters telefon"))
+        #expect(timed != open)
+    }
 }

@@ -54,6 +54,12 @@ enum EveningWatch {
         var stop: Stop?
         /// Follows the insight AI's assessment; nil from a Loop before 6 December 2026.
         var followsAI: Bool?
+        /// The version of changes this Loop takes from LoopFollow («Insight Feedback», action
+        /// `watch`); nil from a Loop that takes none. See `EveningWatch.RemoteDraft`.
+        var remote: Int?
+
+        /// Whether this Loop takes changes to these settings from LoopFollow.
+        var canChangeFromHere: Bool { (remote ?? 0) >= EveningWatch.remoteSettingsVersion }
     }
 
     /// An open suggestion, for the alarm.

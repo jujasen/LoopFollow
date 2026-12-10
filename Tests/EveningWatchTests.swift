@@ -203,4 +203,183 @@ struct EveningWatchTests {
         #expect(EveningWatch.renamingFormerName(in: renamed ?? []) == nil, "nothing left to rename")
         #expect(!EveningWatchText.formerNames.contains(EveningWatchText.name))
     }
+
+    // MARK: Changing Loop's settings from here
+
+    private static let profileSettings = #"{"mode":"suggest","allDay":false,"start":1140,"end":60,"lateFrom":1380,"risingFromMmol":9,"highFromMmol":11,"startUnits":0.5,"maximumIOB":1.6,"maximumPerEvening":1.5,"dosesPerEvening":4,"minutesBetween":45,"maximumUnits":0.8,"learnedUnits":0.45,"followsAI":true,"remote":2}"#
+
+    private static func loopSettings(_ json: String = profileSettings) throws -> EveningWatch.LoopSettings {
+        try JSONDecoder().decode(EveningWatch.LoopSettings.self, from: Data(json.utf8))
+    }
+
+    @Test("#remote — only a Loop that says so takes changes from LoopFollow")
+    func remoteFlag() throws {
+        let new = try Self.loopSettings()
+        #expect(new.remote == 2)
+        #expect(new.canChangeFromHere)
+        // A profile from an older Loop has no `remote` and still decodes.
+        let old = try Self.loopSettings(#"{"mode":"automatic","start":1230,"end":60,"followsAI":true}"#)
+        #expect(old.remote == nil)
+        #expect(!old.canChangeFromHere)
+        #expect(old.mode == .automatic)
+        #expect(try !Self.loopSettings(#"{"mode":"off","remote":1}"#).canChangeFromHere)
+        #expect(try Self.loopSettings(#"{"mode":"off","remote":3}"#).canChangeFromHere)
+        // Stored and read back, the flag is kept.
+        let stored = try JSONDecoder().decode(EveningWatch.LoopSettings.self, from: JSONEncoder().encode(new))
+        #expect(stored == new)
+        #expect(EveningWatch.LoopSettings().remote == nil)
+    }
+
+    @Test("#remote — the draft starts from Loop's settings; what the profile lacks takes Loop's default")
+    func remoteDraftFromSettings() throws {
+        let draft = EveningWatch.RemoteDraft(try Self.loopSettings())
+        #expect(draft.mode == .suggest)
+        #expect(draft.followsAI)
+        #expect(!draft.allDay)
+        #expect(draft.start == 1140 && draft.end == 60 && draft.lateFrom == 1380)
+        #expect(draft.risingFrom == 9 && draft.highFrom == 11)
+        #expect(draft.startUnits == 0.5 && draft.maximumIOB == 1.6 && draft.maximumPerEvening == 1.5)
+        #expect(draft.dosesPerEvening == 4 && draft.minutesBetween == 45)
+        // Loop's defaults, as in its `EveningWatchSettings`.
+        #expect(EveningWatch.RemoteDraft(EveningWatch.LoopSettings()) == EveningWatch.RemoteDraft())
+        #expect(EveningWatch.RemoteDraft().pairs.map(\.key) == ["mode", "followsAI", "allDay", "start", "end", "lateFrom", "risingFrom", "highFrom", "startUnits", "maximumIOB", "maximumPerEvening", "dosesPerEvening", "minutesBetween"])
+        #expect(EveningWatch.RemoteDraft().pairs.map(\.value) == ["off", "on", "off", "1140", "60", "1380", "9.0", "11.0", "0.5", "1.6", "1.5", "4", "45"])
+    }
+
+    @Test("#remote — the message has only the changed keys, with a point as decimal sign")
+    func remoteText() throws {
+        let base = EveningWatch.RemoteDraft(try Self.loopSettings())
+        #expect(base.text(changedFrom: base) == nil, "nothing changed, nothing to send")
+        #expect(!base.hasChanges(from: base))
+
+        var draft = base
+        draft.risingFrom = 9.5
+        #expect(draft.text(changedFrom: base) == "risingFrom:9.5")
+
+        draft.mode = .automatic
+        draft.followsAI = false
+        draft.allDay = true
+        draft.start = 1200
+        draft.end = 120
+        draft.lateFrom = 1350
+        draft.highFrom = 12
+        draft.startUnits = 0.35
+        draft.maximumIOB = 1.2
+        draft.maximumPerEvening = 1.05
+        draft.dosesPerEvening = 3
+        draft.minutesBetween = 60
+        #expect(draft.text(changedFrom: base) == "mode:automatic,followsAI:off,allDay:on,start:1200,end:120,lateFrom:1350,risingFrom:9.5,highFrom:12.0,startUnits:0.35,maximumIOB:1.2,maximumPerEvening:1.05,dosesPerEvening:3,minutesBetween:60")
+
+        // Back on: «on».
+        var on = base
+        on.followsAI = false
+        var back = on
+        back.followsAI = true
+        back.mode = .off
+        #expect(back.text(changedFrom: on) == "mode:off,followsAI:on")
+
+        // A stepper's rounding noise is not a change, and never goes out as 0.15000000000000002.
+        var noisy = base
+        noisy.startUnits = 0.35 + 0.05 + 0.05 + 0.05 // 0.49999999999999994
+        #expect(noisy.startUnits != base.startUnits)
+        #expect(noisy.text(changedFrom: base) == nil)
+        noisy.startUnits = 0.1 + 0.05
+        #expect(noisy.text(changedFrom: base) == "startUnits:0.15")
+
+        #expect(EveningWatch.remoteResetLearnedText == "resetLearned:on")
+        #expect(EveningWatch.remoteAction == "watch")
+    }
+
+    @Test("#remote — numbers never follow the phone's language, and no value can break the message")
+    func remoteNumbers() {
+        #expect(EveningWatch.RemoteDraft.number(9.5) == "9.5")
+        #expect(EveningWatch.RemoteDraft.number(9) == "9.0")
+        #expect(EveningWatch.RemoteDraft.number(0.35) == "0.35")
+        #expect(EveningWatch.RemoteDraft.number(0.3) == "0.3")
+        #expect(EveningWatch.RemoteDraft.number(1.05) == "1.05")
+        #expect(EveningWatch.RemoteDraft.number(13) == "13.0")
+        #expect(EveningWatch.RemoteDraft.number(0.1 + 0.2) == "0.3")
+        for value in [0.1, 0.35, 2.0, 9.5, 16.0] {
+            let text = EveningWatch.RemoteDraft.number(value)
+            #expect(!text.contains(",") && !text.contains(":"))
+            #expect(Double(text) == value)
+        }
+        // A value with a separator in it is left out with its key.
+        #expect(EveningWatch.remoteText([("mode", "off"), ("bad", "1,5"), ("worse", "a:b"), ("empty", ""), ("start", "60")]) == "mode:off,start:60")
+    }
+
+    @Test("#remote — what was sent shows until the profile has it, for at most 10 minutes")
+    func remotePending() throws {
+        let profile = try Self.loopSettings()
+        var draft = EveningWatch.RemoteDraft(profile)
+        draft.mode = .automatic
+        draft.risingFrom = 9.5
+        let sentAt = Self.now
+        let pending = EveningWatch.RemotePending(draft: draft, sentAt: sentAt)
+
+        // The old profile doesn't confirm it; the sent values are shown over it.
+        #expect(!pending.isConfirmed(by: profile))
+        #expect(!pending.isConfirmed(by: nil))
+        let shown = try #require(pending.shown(over: profile, now: sentAt.addingTimeInterval(60)))
+        #expect(shown.mode == .automatic)
+        #expect(shown.risingFromMmol == 9.5)
+        // What the draft doesn't hold stays as Loop has it.
+        #expect(shown.learnedUnits == 0.45)
+        #expect(shown.maximumUnits == 0.8)
+        #expect(shown.remote == 2)
+        #expect(EveningWatch.RemoteDraft(shown) == draft)
+
+        // After 10 minutes what Loop says is shown again.
+        #expect(pending.holds(now: sentAt.addingTimeInterval(599)))
+        #expect(!pending.holds(now: sentAt.addingTimeInterval(601)))
+        #expect(pending.shown(over: profile, now: sentAt.addingTimeInterval(601)) == profile)
+        #expect(pending.shown(over: nil, now: sentAt) == nil)
+
+        // Loop's new profile has it.
+        let updated = try Self.loopSettings(Self.profileSettings.replacingOccurrences(of: #""mode":"suggest""#, with: #""mode":"automatic""#).replacingOccurrences(of: #""risingFromMmol":9,"#, with: #""risingFromMmol":9.5,"#))
+        #expect(pending.isConfirmed(by: updated))
+
+        // The learned dose reset: gone at once, confirmed when the profile has none.
+        let reset = EveningWatch.RemotePending(draft: nil, resetLearned: true, sentAt: sentAt)
+        #expect(reset.shown(over: profile, now: sentAt)?.learnedUnits == nil)
+        #expect(reset.shown(over: profile, now: sentAt)?.mode == .suggest)
+        #expect(!reset.isConfirmed(by: profile))
+        #expect(reset.isConfirmed(by: try Self.loopSettings(Self.profileSettings.replacingOccurrences(of: #""learnedUnits":0.45,"#, with: ""))))
+    }
+
+    @Test("#remote — when Loop's settings change under the draft, only what the user touched stays")
+    func remoteRebase() throws {
+        let old = EveningWatch.RemoteDraft(try Self.loopSettings())
+        var draft = old
+        draft.highFrom = 12.5
+        draft.minutesBetween = 60
+        var new = old
+        new.mode = .automatic
+        new.highFrom = 10
+        new.start = 1200
+        let rebased = draft.rebased(from: old, to: new)
+        #expect(rebased.mode == .automatic)
+        #expect(rebased.start == 1200)
+        #expect(rebased.highFrom == 12.5)
+        #expect(rebased.minutesBetween == 60)
+        #expect(rebased.text(changedFrom: new) == "highFrom:12.5,minutesBetween:60")
+        // Nothing touched: the draft is simply Loop's.
+        #expect(old.rebased(from: old, to: new) == new)
+    }
+
+    @Test("#remote — saving Automatic says when it gives by itself and how much")
+    func remoteAutomaticWording() throws {
+        var draft = EveningWatch.RemoteDraft(try Self.loopSettings())
+        draft.start = 1200
+        draft.end = 120
+        draft.maximumPerEvening = 1.2
+        let evening = EveningWatchText.confirmAutomatic(draft)
+        #expect(evening.contains("20:00") && evening.contains("02:00"))
+        #expect(evening.contains(EveningWatchText.unitsWithUnit(1.2)))
+        draft.allDay = true
+        #expect(EveningWatchText.confirmAutomatic(draft) != evening)
+        #expect(EveningWatchText.modeFooter(draft) == EveningWatchText.modeSuggestFooter)
+        draft.mode = .automatic
+        #expect(EveningWatchText.modeFooter(draft) == EveningWatchText.modeAutomaticAllDayFooter)
+    }
 }

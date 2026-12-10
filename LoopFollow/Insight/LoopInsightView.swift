@@ -30,6 +30,9 @@ struct LoopInsightView: View {
     @State private var sendProblem: String?
     @State private var complaint: LoopInsightComplaint?
     @State private var newNote = ""
+    @FocusState private var noteFocused: Bool
+    /// Facts written here and sent to Loop, as JSON: shown at once, until Loop's own list has them.
+    @AppStorage("loopInsightPendingNotes") private var pendingNotesJSON = "[]"
     /// The day set being edited.
     @State var editingSet: DaySetTarget?
     @State var confirmsOneSet = false
@@ -37,8 +40,82 @@ struct LoopInsightView: View {
     @State var activationSent: [String: Date] = [:]
     /// Held back or rejected here, by topic, until Loop's board says the same (nil: shown again).
     @State var localDecisions: [String: InsightBoard.Decision?] = [:]
-    /// When a new review of the settings was asked for from here.
-    @State private var reviewAskedAt: Date?
+    /// When a new review of the settings was asked for from here (seconds since 1970; 0: not asked).
+    /// Kept, so the screen still says what happened to it after being closed and opened.
+    @AppStorage("loopInsightReviewAskedAt") private var reviewAskedAtSeconds: Double = 0
+
+    private var reviewAskedAt: Date? {
+        reviewAskedAtSeconds > 0 ? Date(timeIntervalSince1970: reviewAskedAtSeconds) : nil
+    }
+
+    static var cannotSendText: String {
+        Storage.shared.nsWriteAuth.value
+            ? String(localized: "Couldn't send it to Loop: Nightscout didn't take it. Try again.", table: "LoopInsight", comment: "Insight: sending feedback to Nightscout failed")
+            : String(localized: "LoopFollow can only read Nightscout, so it can't send this to Loop. Give LoopFollow a token with the careportal role (Settings → Nightscout).", table: "LoopInsight", comment: "Insight: feedback could not be sent, the Nightscout token can't write")
+    }
+
+    /// Reads Loop's insight again when Loop has had time to act on what was sent: it reads its
+    /// inbox after a loop, at most every two minutes.
+    private func refreshAfterSending(_ delays: [Int] = [150, 330]) async {
+        for delay in delays {
+            try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
+            await store.refresh(force: true)
+        }
+    }
+
+    // MARK: Facts on their way to Loop
+
+    struct PendingNote: Codable, Equatable, Identifiable {
+        var text: String
+        var date: Date
+        var id: String { text }
+    }
+
+    static func pendingNotes(_ json: String, known: [String], now: Date = Date()) -> [PendingNote] {
+        let all = (try? JSONDecoder().decode([PendingNote].self, from: Data(json.utf8))) ?? []
+        // Gone once Loop's list has it; after a day Loop is not going to take it.
+        return all.filter { note in !known.contains(note.text) && now.timeIntervalSince(note.date) < 24 * 3600 }
+    }
+
+    private func setPendingNotes(_ notes: [PendingNote]) {
+        pendingNotesJSON = (try? JSONEncoder().encode(notes)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+    }
+
+    private func sendNote() {
+        let text = newNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        let known = status?.profile?.notes.map(\.text) ?? []
+        newNote = ""
+        noteFocused = false
+        guard !known.contains(text) else { return }
+        var pending = Self.pendingNotes(pendingNotesJSON, known: known).filter { $0.text != text }
+        pending.append(PendingNote(text: text, date: Date()))
+        setPendingNotes(pending)
+        Task {
+            if await LoopInsightFeedbackSender.send(action: "note", text: text) {
+                sendProblem = nil
+                await refreshAfterSending()
+            } else {
+                // Not sent: back in the field, so it is not lost and can be sent again.
+                setPendingNotes(Self.pendingNotes(pendingNotesJSON, known: known).filter { $0.text != text })
+                if newNote.isEmpty { newNote = text }
+                sendProblem = Self.cannotSendText
+            }
+        }
+    }
+
+    private func askForReview() {
+        Task {
+            if await LoopInsightFeedbackSender.send(action: "review") {
+                reviewAskedAtSeconds = Date().timeIntervalSince1970
+                sendProblem = nil
+                // Loop takes it within five minutes; the answer usually within a quarter of an hour.
+                await refreshAfterSending([150, 330, 600, 900, 1500])
+            } else {
+                sendProblem = Self.cannotSendText
+            }
+        }
+    }
     /// The conversation with the AI, kept on this phone (since 6 December 2026).
     @StateObject var chat = InsightChatModel(storageKey: "loopInsightChatMessages") { system, turns in
         try await LoopInsightChatClient.ask(system: system, turns: turns)
@@ -84,6 +161,16 @@ struct LoopInsightView: View {
             TherapySettingsView(daySet: target)
         }
         .listStyle(.insetGrouped)
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button(String(localized: "Done", table: "LoopInsight", comment: "Insight: closes the keyboard")) {
+                    noteFocused = false
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+            }
+        }
         .navigationTitle(String(localized: "Insight", table: "LoopInsight", comment: "Title of the insight tab"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
@@ -1068,15 +1155,38 @@ extension LoopInsightView {
                     Image(systemName: note.source == "learned" ? "sparkles" : "person.fill").foregroundColor(note.source == "learned" ? .purple : .secondary)
                 }
             }
+            // What was written here is shown at once, so it is plain that it was kept.
+            ForEach(Self.pendingNotes(pendingNotesJSON, known: profile.notes.map(\.text))) { note in
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(note.text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                        Text(String(localized: "Sent to Loop. Loop takes it at its next run, within about 5 minutes.", table: "LoopInsight", comment: "Insight profile: a fact written in LoopFollow that Loop has not taken yet"))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } icon: {
+                    Image(systemName: "paperplane.fill").foregroundColor(.secondary)
+                }
+            }
             HStack {
                 TextField(String(localized: "Something it should know", table: "LoopInsight", comment: "Insight profile: placeholder for a new fact"), text: $newNote, axis: .vertical)
+                    .focused($noteFocused)
+                // In the row itself, where it can't be missed: the button above the keyboard
+                // does not always come up on iOS 26.
+                if noteFocused {
+                    Button(String(localized: "Done", table: "LoopInsight", comment: "Insight: closes the keyboard")) {
+                        noteFocused = false
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.subheadline)
+                }
                 Button {
-                    let text = newNote.trimmingCharacters(in: .whitespacesAndNewlines)
-                    newNote = ""
-                    send("note-" + text, action: "note", text: text)
+                    sendNote()
                 } label: {
                     Image(systemName: "plus.circle.fill")
                 }
+                .buttonStyle(.borderless)
                 .disabled(newNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             if showsKindergarten, !profile.kindergartenMeals.isEmpty {
@@ -1090,9 +1200,6 @@ extension LoopInsightView {
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(String(localized: "The AI takes these as given. ✨ are things it noticed that you said were right. Kindergarten days and times are changed in Loop.", table: "LoopInsight", comment: "Insight profile in LoopFollow: what the facts are and where to change kindergarten days"))
-                if sent.contains(where: { $0.hasPrefix("note-") }) {
-                    Text(String(localized: "Sent to Loop. It shows here after Loop's next run.", table: "LoopInsight", comment: "Insight: feedback sent, waiting for Loop"))
-                }
                 if let sendProblem {
                     Text(sendProblem).foregroundColor(.orange)
                 }
@@ -1183,11 +1290,12 @@ extension LoopInsightView {
             proposalProgress: { proposalProgress($0) },
             changeWatch: { text in send("watch-" + text, action: "watch", text: text) },
             reviewWatch: shown.highWatch?.openUnits != nil && Storage.shared.remoteType.value == .loopAPNS ? { AlarmManager.shared.reviewEveningWatch() } : nil,
+            // The rest of the high watch's settings, on the same screen as from the alarms.
+            watchMore: Storage.shared.nsWriteAuth.value && Storage.shared.eveningWatchLoopSettings.value?.canChangeFromHere == true
+                ? AnyView(NavigationLink(EveningWatchText.changeInLoop) { EveningWatchRemoteSettingsView() })
+                : nil,
             // Loop goes through the settings again at its next loop and shares the result.
-            reviewAgain: Storage.shared.nsWriteAuth.value ? {
-                reviewAskedAt = Date()
-                send("review-\(Int(Date().timeIntervalSince1970))", action: "review")
-            } : nil,
+            reviewAgain: Storage.shared.nsWriteAuth.value ? { askForReview() } : nil,
             live: liveGlucose,
             fetching: store.isLoading || store.requestedAt != nil,
             setup: {
@@ -1382,13 +1490,25 @@ extension LoopInsightView {
         )
     }
 
+    /// What to say about the review: Loop's own word once it has reacted to what was asked for
+    /// here (it is at it, it has a new review, or it says why not); until then that it was sent,
+    /// and after a quarter of an hour that Loop has not answered. Never a wait without an end.
+    static func reviewStatus(_ board: InsightBoard, askedAt: Date?, now: Date = Date()) -> InsightBoard.ReviewStatus? {
+        guard let asked = askedAt, now.timeIntervalSince(asked) < 6 * 3600 else { return board.reviewStatus }
+        let slack = asked.addingTimeInterval(-30)
+        let reacted = board.reviewingSince != nil
+            || board.reviewStatus?.state == InsightBoard.ReviewStatus.working
+            || (board.review?.createdAt ?? .distantPast) > slack
+            || (board.reviewStatus?.date ?? .distantPast) > slack
+        if reacted { return board.reviewStatus }
+        let state = now.timeIntervalSince(asked) < 15 * 60 ? InsightBoard.ReviewStatus.asked : InsightBoard.ReviewStatus.noAnswer
+        return InsightBoard.ReviewStatus(state: state, date: asked, detail: nil)
+    }
+
     /// The board with what was decided here and not yet seen back from Loop.
     private func withLocalDecisions(_ board: InsightBoard) -> InsightBoard {
         var board = board
-        // Asked for here a moment ago: say so until Loop has answered.
-        if board.reviewingSince == nil, let asked = reviewAskedAt, Date().timeIntervalSince(asked) < 10 * 60, (board.review?.createdAt ?? .distantPast) < asked {
-            board.reviewingSince = asked
-        }
+        board.reviewStatus = Self.reviewStatus(board, askedAt: reviewAskedAt)
         guard !localDecisions.isEmpty else { return board }
         if var review = board.review {
             review.findings = review.findings.map { finding in

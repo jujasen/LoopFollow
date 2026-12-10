@@ -33,6 +33,20 @@ final class LoopAlertStore: ObservableObject {
     /// Whether iOS lets critical alerts through here (Apple's entitlement and the user's permission).
     @Published private(set) var criticalAlerts: LoopAlertCriticalStatus = .unknown
 
+    /// Changes to Loop's own settings sent from here that its state doesn't show yet.
+    @Published private(set) var remoteOverlay = LoopAlertRemoteOverlay()
+    /// Why the last change to Loop's own settings didn't reach Nightscout; nil after one that did.
+    @Published private(set) var remoteProblem: RemoteProblem?
+    /// A change to Loop's own settings is on its way to Nightscout.
+    @Published private(set) var isSendingRemote = false
+
+    struct RemoteProblem: Equatable {
+        var part: LoopAlertRemotePart
+        var message: String
+    }
+
+    private var remoteFollowUp: Task<Void, Never>?
+
     private let defaults: UserDefaults
     private var isFetching = false
     private var isSubscribing = false
@@ -197,6 +211,8 @@ final class LoopAlertStore: ObservableObject {
 
     /// Reads Loop's state document; at most once a minute unless `force`.
     func refresh(force: Bool = false) async {
+        // Also when Nightscout can't be read: what was sent from here is let go after 10 minutes.
+        pruneRemoteOverlay()
         guard !isFetching else { return }
         if !force, let fetchedAt, Date().timeIntervalSince(fetchedAt) < 60 { return }
         guard let url = NightscoutUtils.constructURL(baseURL: Storage.shared.url.value, token: Storage.shared.token.value, endpoint: "/api/v1/food/", parameters: [:]),
@@ -223,6 +239,7 @@ final class LoopAlertStore: ObservableObject {
             if let raw, let found = LoopAlertState(document: raw) {
                 if found != state { state = found }
                 forgetConfirmedLocally(in: found)
+                pruneRemoteOverlay()
                 loopDocumentMissing = false
                 if let data = try? JSONSerialization.data(withJSONObject: raw) {
                     defaults.set(data, forKey: Self.stateCacheKey)
@@ -405,6 +422,124 @@ final class LoopAlertStore: ObservableObject {
             rulesMessage = error.localizedDescription
         }
         return false
+    }
+
+    // MARK: Loop's own settings, from here
+
+    /// Loop's state with what was sent from here and isn't in it yet laid over it: what the
+    /// settings screens show. The old alarms here still follow `state`, what Loop really does.
+    var shownState: LoopAlertState? {
+        state.map { remoteOverlay.applied(to: $0, person: personName, now: Date()) }
+    }
+
+    /// Something sent from here still waits for Loop's next run.
+    var isWaitingForLoop: Bool { remoteOverlay.isWaiting(now: Date()) }
+
+    /// Loop's master switch: off, no phone gets alerts from Loop.
+    @discardableResult
+    func setAlertsEnabledInLoop(_ isOn: Bool) async -> Bool {
+        await sendRemote(.enabled) { by, now in
+            LoopAlertNightscout.settingsMessage(by: by, now: now, enabled: isOn)
+        } record: { overlay, now in
+            overlay.enabled = LoopAlertRemoteOverlay.Sent(value: isOn, at: now)
+        }
+    }
+
+    /// Mutes the Loop phone's own notifications until `until`; nil = until someone turns them on again.
+    @discardableResult
+    func muteLoopPhone(until: Date?) async -> Bool {
+        await sendLoopPhoneMute(.on(until: until))
+    }
+
+    @discardableResult
+    func unmuteLoopPhone() async -> Bool {
+        await sendLoopPhoneMute(.off)
+    }
+
+    private func sendLoopPhoneMute(_ request: LoopAlertMuteRequest) async -> Bool {
+        await sendRemote(.mute) { by, now in
+            LoopAlertNightscout.settingsMessage(by: by, now: now, mute: request)
+        } record: { overlay, now in
+            overlay.mute = LoopAlertRemoteOverlay.Sent(value: request, at: now)
+        }
+    }
+
+    /// The Loop phone's level for one kind, by day and by night.
+    @discardableResult
+    func setLoopPhoneDelivery(_ delivery: LoopAlertDelivery, for kind: LoopAlertKind) async -> Bool {
+        await sendRemote(.loopPhone) { by, now in
+            LoopAlertNightscout.settingsMessage(by: by, now: now, loopPhoneDelivery: [kind: delivery])
+        } record: { overlay, now in
+            overlay.delivery[kind] = LoopAlertRemoteOverlay.Sent(value: delivery, at: now)
+        }
+    }
+
+    /// The Loop phone's night window.
+    @discardableResult
+    func setLoopPhoneNight(_ night: LoopAlertNight) async -> Bool {
+        await sendRemote(.loopPhone) { by, now in
+            LoopAlertNightscout.settingsMessage(by: by, now: now, loopPhoneNight: night)
+        } record: { overlay, now in
+            overlay.night = LoopAlertRemoteOverlay.Sent(value: night, at: now)
+        }
+    }
+
+    /// Posts one «Alert Settings» message for Loop's own settings. Sent, it is shown here at once
+    /// (the overlay) and Loop's state is read again 20 s, 2½ and 5½ minutes later.
+    private func sendRemote(
+        _ part: LoopAlertRemotePart,
+        message: (_ by: String, _ now: Date) -> [String: Any],
+        record: (inout LoopAlertRemoteOverlay, _ now: Date) -> Void
+    ) async -> Bool {
+        // A Loop that doesn't list the part would ignore it; never show it as sent.
+        guard let state, state.acceptsRemote(part) else {
+            remoteProblem = RemoteProblem(part: part, message: LoopAlertText.loopPhoneNeedsUpdate)
+            return false
+        }
+        guard !isSendingRemote else { return false }
+        isSendingRemote = true
+        defer { isSendingRemote = false }
+        let now = Date()
+        do {
+            try await post(treatment: message(personName, now))
+            var overlay = remoteOverlay
+            record(&overlay, now)
+            remoteOverlay = overlay
+            remoteProblem = nil
+            LogManager.shared.log(category: .alarm, message: "Loop alerts: sent \(part.rawValue) to Loop")
+            followUpRemote()
+            return true
+        } catch SendError.http(let status) where status == 401 || status == 403 {
+            remoteProblem = RemoteProblem(part: part, message: LoopAlertText.tokenCannotWrite)
+        } catch {
+            remoteProblem = RemoteProblem(part: part, message: error.localizedDescription)
+        }
+        return false
+    }
+
+    /// Reads Loop's state again after it has had time to take the change, and lets go of what was
+    /// sent once 10 minutes have passed.
+    private func followUpRemote() {
+        remoteFollowUp?.cancel()
+        remoteFollowUp = Task { [weak self] in
+            var waited = 0
+            for mark in [20, 150, 330] {
+                try? await Task.sleep(nanoseconds: UInt64(mark - waited) * 1_000_000_000)
+                if Task.isCancelled { return }
+                waited = mark
+                await self?.refresh(force: true)
+            }
+            try? await Task.sleep(nanoseconds: UInt64(LoopAlertRemoteOverlay.lifetime) * 1_000_000_000 - 325 * 1_000_000_000)
+            if Task.isCancelled { return }
+            self?.pruneRemoteOverlay()
+        }
+    }
+
+    private func pruneRemoteOverlay() {
+        guard !remoteOverlay.isEmpty else { return }
+        var overlay = remoteOverlay
+        overlay.prune(confirmedBy: state, now: Date())
+        if overlay != remoteOverlay { remoteOverlay = overlay }
     }
 
     private func post(treatment: [String: Any]) async throws {

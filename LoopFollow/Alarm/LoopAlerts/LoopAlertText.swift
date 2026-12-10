@@ -99,4 +99,32 @@ enum LoopAlertText {
     static var minutes: String { String(localized: "%d min", table: "LoopAlerts", comment: "Duration") }
     static var oldAlarmsLink: String { String(localized: "Old alarms", table: "LoopAlerts", comment: "Section header in the alarm list") }
     static var readError: String { String(localized: "Couldn't read Nightscout: %@", table: "LoopAlerts", comment: "Status (1: error)") }
+
+    // Loop's own settings, changed from here (contract: alerts remote v1).
+    static var remoteSent: String { String(localized: "Sent. Loop uses it after its next run, within 5 minutes.", table: "LoopAlerts", comment: "Loop alerts: a change to Loop's own settings was sent") }
+    static var loopPhoneFallback: String { String(localized: "the Loop phone", table: "LoopAlerts", comment: "Loop alerts: the phone Loop runs on, when Loop gives no name for it; used inside sentences and as a header") }
+    static var loopPhoneNeedsUpdate: String { String(localized: "Update Loop to change its phone's alerts from here.", table: "LoopAlerts", comment: "Loop alerts: this Loop doesn't take changes to the Loop phone's alerts from LoopFollow") }
+    static var loopPhoneAlertsAsUsual: String { String(localized: "Alerts come as usual on %@", table: "LoopAlerts", comment: "Loop alerts: the Loop phone is not muted (1: the phone's name)") }
+    static var loopPhoneMutedUntil: String { String(localized: "Muted on %1$@ until %2$@", table: "LoopAlerts", comment: "Loop alerts: the Loop phone's alerts are muted (1: the phone's name, 2: time)") }
+    static var loopPhoneMutedUntilTurnedOn: String { String(localized: "Muted on %@ until you turn them on", table: "LoopAlerts", comment: "Loop alerts: the Loop phone's alerts are muted with no end (1: the phone's name)") }
+    static var mutedBy: String { String(localized: "Muted by %@", table: "LoopAlerts", comment: "Loop alerts: who muted the Loop phone (1: name)") }
+    static var muteAlerts: String { String(localized: "Mute Alerts…", table: "LoopAlerts", comment: "Loop alerts: menu with ways to mute the Loop phone") }
+    static var muteOneHour: String { String(localized: "For 1 hour", table: "LoopAlerts", comment: "Loop alerts: mute the Loop phone for one hour") }
+    static var muteThreeHours: String { String(localized: "For 3 hours", table: "LoopAlerts", comment: "Loop alerts: mute the Loop phone for three hours") }
+    static var muteUntil: String { String(localized: "Until %@", table: "LoopAlerts", comment: "Loop alerts: mute the Loop phone until a time today (1: time, e.g. 17:00)") }
+    static var muteUntilTurnedOn: String { String(localized: "Until I turn them on again", table: "LoopAlerts", comment: "Loop alerts: mute the Loop phone with no end") }
+    static var turnOnAgain: String { String(localized: "Turn On Again", table: "LoopAlerts", comment: "Loop alerts: button that ends the mute on the Loop phone") }
+    static var loopPhoneFooter: String { String(localized: "Muting only stops the alerts on that phone. Loop keeps watching, and every LoopFollow that has «Use alerts from Loop» on still gets them. Low and urgent low still come on that phone when Loop has no LoopFollow to send them to with sound.", table: "LoopAlerts", comment: "Loop alerts: footer under the Loop phone's mute") }
+    static var alertsOnLoopPhone: String { String(localized: "Alerts on %@", table: "LoopAlerts", comment: "Loop alerts: link and title of the Loop phone's alerts (1: the phone's name)") }
+    static var loopPhoneAlertsFooter: String { String(localized: "Tap an alert to choose what %@ gets by day and at night.", table: "LoopAlerts", comment: "Loop alerts: footer under the Loop phone's list of kinds (1: the phone's name)") }
+    static var loopPhoneNightFooter: String { String(localized: "Day and night for the alerts on %@ follow this window. It is sent to Loop when you save.", table: "LoopAlerts", comment: "Loop alerts: footer under the Loop phone's night window (1: the phone's name)") }
+    static var onLoopPhone: String { String(localized: "On %@", table: "LoopAlerts", comment: "Loop alerts: header above the Loop phone's day and night levels (1: the phone's name)") }
+    static var loopPhoneLevelsFooter: String { String(localized: "Only %@. The choice is sent to Loop when you tap it.", table: "LoopAlerts", comment: "Loop alerts: footer under the Loop phone's day and night levels (1: the phone's name)") }
+    static var levelOffInfoThere: String { String(localized: "No notification on that phone.", table: "LoopAlerts", comment: "Delivery level description for the Loop phone: off") }
+    static var turnAlertsOffInLoop: String { String(localized: "Turn Alerts Off in Loop…", table: "LoopAlerts", comment: "Loop alerts: button that turns off Loop's whole alert system, after a confirmation") }
+    static var turnAlertsOnInLoop: String { String(localized: "Turn Alerts On in Loop", table: "LoopAlerts", comment: "Loop alerts: button that turns Loop's alert system on again") }
+    static var turnAlertsOffTitle: String { String(localized: "Turn off alerts in Loop?", table: "LoopAlerts", comment: "Loop alerts: title of the confirmation before Loop's alerts are turned off") }
+    static var turnAlertsOffMessage: String { String(localized: "Then no phone gets alerts from Loop: not %@ and not any LoopFollow. It stays like that until someone turns them on again, here or in Loop.", table: "LoopAlerts", comment: "Loop alerts: what turning off Loop's alerts means (1: the Loop phone's name)") }
+    static var turnOff: String { String(localized: "Turn Off", table: "LoopAlerts", comment: "Loop alerts: confirms turning off Loop's alerts") }
+    static var cancel: String { String(localized: "Cancel", table: "LoopAlerts", comment: "Loop alerts: cancels a confirmation") }
 }

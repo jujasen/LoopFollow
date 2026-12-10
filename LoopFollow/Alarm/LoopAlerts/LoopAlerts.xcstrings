@@ -1128,6 +1128,318 @@
           }
         }
       }
+    },
+    "Sent. Loop uses it after its next run, within 5 minutes.": {
+      "comment": "Loop alerts: a change to Loop's own settings was sent",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendt. Loop bruker det etter neste runde, innen 5 minutter."
+          }
+        }
+      }
+    },
+    "the Loop phone": {
+      "comment": "Loop alerts: the phone Loop runs on, when Loop gives no name for it; used inside sentences and as a header",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop-telefonen"
+          }
+        }
+      }
+    },
+    "Update Loop to change its phone's alerts from here.": {
+      "comment": "Loop alerts: this Loop doesn't take changes to the Loop phone's alerts from LoopFollow",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oppdater Loop for å endre varslene på Loop-telefonen herfra."
+          }
+        }
+      }
+    },
+    "Alerts come as usual on %@": {
+      "comment": "Loop alerts: the Loop phone is not muted (1: the phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varslene kommer som vanlig på %@"
+          }
+        }
+      }
+    },
+    "Muted on %1$@ until %2$@": {
+      "comment": "Loop alerts: the Loop phone's alerts are muted (1: the phone's name, 2: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dempet på %1$@ til %2$@"
+          }
+        }
+      }
+    },
+    "Muted on %@ until you turn them on": {
+      "comment": "Loop alerts: the Loop phone's alerts are muted with no end (1: the phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dempet på %@ til du slår dem på igjen"
+          }
+        }
+      }
+    },
+    "Muted by %@": {
+      "comment": "Loop alerts: who muted the Loop phone (1: name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dempet av %@"
+          }
+        }
+      }
+    },
+    "Mute Alerts…": {
+      "comment": "Loop alerts: menu with ways to mute the Loop phone",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demp varslene …"
+          }
+        }
+      }
+    },
+    "For 1 hour": {
+      "comment": "Loop alerts: mute the Loop phone for one hour",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I 1 time"
+          }
+        }
+      }
+    },
+    "For 3 hours": {
+      "comment": "Loop alerts: mute the Loop phone for three hours",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I 3 timer"
+          }
+        }
+      }
+    },
+    "Until %@": {
+      "comment": "Loop alerts: mute the Loop phone until a time today (1: time, e.g. 17:00)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Til %@"
+          }
+        }
+      }
+    },
+    "Until I turn them on again": {
+      "comment": "Loop alerts: mute the Loop phone with no end",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Til jeg slår dem på igjen"
+          }
+        }
+      }
+    },
+    "Turn On Again": {
+      "comment": "Loop alerts: button that ends the mute on the Loop phone",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå på igjen"
+          }
+        }
+      }
+    },
+    "Muting only stops the alerts on that phone. Loop keeps watching, and every LoopFollow that has «Use alerts from Loop» on still gets them. Low and urgent low still come on that phone when Loop has no LoopFollow to send them to with sound.": {
+      "comment": "Loop alerts: footer under the Loop phone's mute",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demping stopper bare varslene på den telefonen. Loop følger med som før, og alle LoopFollow som har «Bruk varsler fra Loop» på, får dem fortsatt. Lavt og kritisk lavt kommer likevel på den telefonen når Loop ikke har noen LoopFollow å sende dem til med lyd."
+          }
+        }
+      }
+    },
+    "Alerts on %@": {
+      "comment": "Loop alerts: link and title of the Loop phone's alerts (1: the phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsler på %@"
+          }
+        }
+      }
+    },
+    "Tap an alert to choose what %@ gets by day and at night.": {
+      "comment": "Loop alerts: footer under the Loop phone's list of kinds (1: the phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trykk på et varsel for å velge hva %@ får om dagen og om natten."
+          }
+        }
+      }
+    },
+    "Day and night for the alerts on %@ follow this window. It is sent to Loop when you save.": {
+      "comment": "Loop alerts: footer under the Loop phone's night window (1: the phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dag og natt for varslene på %@ følger dette tidsrommet. Det sendes til Loop når du lagrer."
+          }
+        }
+      }
+    },
+    "On %@": {
+      "comment": "Loop alerts: header above the Loop phone's day and night levels (1: the phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På %@"
+          }
+        }
+      }
+    },
+    "Only %@. The choice is sent to Loop when you tap it.": {
+      "comment": "Loop alerts: footer under the Loop phone's day and night levels (1: the phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gjelder bare %@. Valget sendes til Loop når du trykker på det."
+          }
+        }
+      }
+    },
+    "No notification on that phone.": {
+      "comment": "Delivery level description for the Loop phone: off",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen varsler på den telefonen."
+          }
+        }
+      }
+    },
+    "Turn Alerts Off in Loop…": {
+      "comment": "Loop alerts: button that turns off Loop's whole alert system, after a confirmation",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå av varsler i Loop …"
+          }
+        }
+      }
+    },
+    "Turn Alerts On in Loop": {
+      "comment": "Loop alerts: button that turns Loop's alert system on again",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå på varsler i Loop"
+          }
+        }
+      }
+    },
+    "Turn off alerts in Loop?": {
+      "comment": "Loop alerts: title of the confirmation before Loop's alerts are turned off",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå av varsler i Loop?"
+          }
+        }
+      }
+    },
+    "Then no phone gets alerts from Loop: not %@ and not any LoopFollow. It stays like that until someone turns them on again, here or in Loop.": {
+      "comment": "Loop alerts: what turning off Loop's alerts means (1: the Loop phone's name)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da får ingen telefon varsler fra Loop: verken %@ eller noen LoopFollow. Slik blir det til noen slår dem på igjen, her eller i Loop."
+          }
+        }
+      }
+    },
+    "Turn Off": {
+      "comment": "Loop alerts: confirms turning off Loop's alerts",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå av"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "comment": "Loop alerts: cancels a confirmation",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

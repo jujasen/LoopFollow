@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import LoopFollow
+import SwiftUI
 import Testing
 
 /// The board Loop shares from 3 December 2026 (InsightBoard.swift, the same file in both apps).
@@ -62,5 +63,55 @@ struct InsightBoardTests {
         encoded["settings"] = "unreadable"
         let found = try #require(LoopInsightDocument.find(in: [try Self.document(board: encoded)]))
         #expect(found.insight.board == nil)
+    }
+
+    @Test("a review asked for here says it was sent, then what Loop says, never a wait without an end")
+    func reviewAskedForFromHere() {
+        var board = Self.board()
+        let asked = Date(timeIntervalSince1970: 1_796_290_000)
+        func status(after seconds: TimeInterval) -> InsightBoard.ReviewStatus? {
+            LoopInsightView.reviewStatus(board, askedAt: asked, now: asked.addingTimeInterval(seconds))
+        }
+        // Not asked: whatever Loop says.
+        #expect(LoopInsightView.reviewStatus(board, askedAt: nil) == nil)
+        // Sent, and Loop has not run yet.
+        #expect(status(after: 60)?.state == InsightBoard.ReviewStatus.asked)
+        // A quarter of an hour without a word from Loop.
+        #expect(status(after: 16 * 60)?.state == InsightBoard.ReviewStatus.noAnswer)
+        #expect(status(after: 16 * 60)?.date == asked)
+
+        // Loop is at it, also when it started on its own before being asked.
+        board.reviewingSince = asked.addingTimeInterval(-120)
+        board.reviewStatus = .init(state: InsightBoard.ReviewStatus.working, date: asked.addingTimeInterval(-120), detail: nil)
+        #expect(status(after: 16 * 60)?.state == InsightBoard.ReviewStatus.working)
+
+        // It failed, and says why.
+        board.reviewingSince = nil
+        board.reviewStatus = .init(state: InsightBoard.ReviewStatus.failed, date: asked.addingTimeInterval(200), detail: "Nettverket ble borte")
+        #expect(status(after: 300)?.detail == "Nettverket ble borte")
+        #expect(InsightBoardSections<EmptyView, EmptyView>.reviewProblem(board.reviewStatus!, review: nil)?.contains("Nettverket ble borte.") == true)
+
+        // A failure from before it was asked is not the answer to it.
+        board.reviewStatus = .init(state: InsightBoard.ReviewStatus.failed, date: asked.addingTimeInterval(-3600), detail: "Gammel feil")
+        #expect(status(after: 60)?.state == InsightBoard.ReviewStatus.asked)
+
+        // The new review is there: nothing more to say.
+        board.reviewStatus = nil
+        board.review = InsightBoard.Review(id: "r", createdAt: asked.addingTimeInterval(600), model: "claude-opus-5-5", summary: "Rolig", findings: [], rejected: [])
+        #expect(status(after: 16 * 60) == nil)
+    }
+
+    @Test("a fact written here shows until Loop's own list has it")
+    func factsOnTheirWayToLoop() throws {
+        let now = Date(timeIntervalSince1970: 1_796_290_000)
+        let notes = [
+            LoopInsightView.PendingNote(text: "Han sover middag 12–14", date: now.addingTimeInterval(-60)),
+            LoopInsightView.PendingNote(text: "Tåler lite insulin om natten", date: now.addingTimeInterval(-120)),
+            LoopInsightView.PendingNote(text: "Gammelt", date: now.addingTimeInterval(-25 * 3600)),
+        ]
+        let json = String(decoding: try JSONEncoder().encode(notes), as: UTF8.self)
+        #expect(LoopInsightView.pendingNotes(json, known: [], now: now).map(\.text) == ["Han sover middag 12–14", "Tåler lite insulin om natten"])
+        #expect(LoopInsightView.pendingNotes(json, known: ["Tåler lite insulin om natten"], now: now).map(\.text) == ["Han sover middag 12–14"])
+        #expect(LoopInsightView.pendingNotes("ikke json", known: [], now: now).isEmpty)
     }
 }

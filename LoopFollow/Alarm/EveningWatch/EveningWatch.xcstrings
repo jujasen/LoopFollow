@@ -639,14 +639,14 @@
         }
       }
     },
-    "The high watch runs in Loop on Walter's phone. When glucose keeps rising or stays high and nothing has been given or eaten for a while, it suggests a correction or, in automatic mode in the evening, gives it. You get a notification for its suggestions; the suggestion stays on the main screen until you answer. Its settings are changed in Loop under Settings → High Watch." : {
+    "The high watch runs in Loop on Walter's phone. When glucose keeps rising or stays high and nothing has been given or eaten for a while, it suggests a correction or, in automatic mode in the evening, gives it. You get a notification for its suggestions; the suggestion stays on the main screen until you answer. Its settings are changed here («Change in Loop» below) or in Loop under Settings → High Watch." : {
       "comment" : "Explanation at the top of the evening watch settings",
       "extractionState" : "manual",
       "localizations" : {
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Høyvakten kjører i Loop på Walters telefon. Når BS fortsetter å stige eller blir liggende høyt, og ingenting er gitt eller spist på en stund, foreslår den en korreksjon – eller gir den selv om kvelden i automatisk modus. Du får et varsel om forslagene; forslaget står på hovedskjermen til du svarer. Innstillingene endres i Loop under Innstillinger → Høyvakt."
+            "value" : "Høyvakten kjører i Loop på Walters telefon. Når BS fortsetter å stige eller blir liggende høyt, og ingenting er gitt eller spist på en stund, foreslår den en korreksjon – eller gir den selv om kvelden i automatisk modus. Du får et varsel om forslagene; forslaget står på hovedskjermen til du svarer. Innstillingene endres her («Endre i Loop» nedenfor) eller i Loop under Innstillinger → Høyvakt."
           }
         }
       }
@@ -910,6 +910,426 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ingenting sendes før du bekrefter på bolusskjermen. «Stille i 30 min» demper bare denne telefonen. «Avslå» fjerner forslaget her og i Loop."
+          }
+        }
+      }
+    },
+    "Change in Loop" : {
+      "comment" : "High watch: link to the screen that changes Loop's high watch settings from LoopFollow",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endre i Loop"
+          }
+        }
+      }
+    },
+    "Update Loop to change these from here." : {
+      "comment" : "High watch: this Loop doesn't take changes to the high watch from LoopFollow",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppdater Loop for å endre disse herfra."
+          }
+        }
+      }
+    },
+    "Save in Loop" : {
+      "comment" : "High watch: button that sends the changed settings to Loop",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagre i Loop"
+          }
+        }
+      }
+    },
+    "Sent. Loop uses it after its next run, within 5 minutes." : {
+      "comment" : "High watch: the changed settings were sent to Loop",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendt. Loop bruker det etter neste runde, innen 5 minutter."
+          }
+        }
+      }
+    },
+    "Couldn't send it to Loop: Nightscout didn't take it. Try again." : {
+      "comment" : "High watch: sending the changed settings to Nightscout failed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunne ikke sende det til Loop: Nightscout tok ikke imot. Prøv igjen."
+          }
+        }
+      }
+    },
+    "LoopFollow can only read Nightscout, so it can't send this to Loop. Give LoopFollow a token with the careportal role (Settings → Nightscout)." : {
+      "comment" : "High watch: the changed settings could not be sent, the Nightscout token can't write",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LoopFollow kan bare lese Nightscout, så det kan ikke sendes til Loop. Gi LoopFollow en token med rollen careportal (Innstillinger → Nightscout)."
+          }
+        }
+      }
+    },
+    "Nothing changes until you save. Loop checks every value against its own limits and uses the new settings after its next run." : {
+      "comment" : "High watch: footer under the save button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingenting endres før du lagrer. Loop sjekker hver verdi mot sine egne grenser og bruker de nye innstillingene etter neste runde."
+          }
+        }
+      }
+    },
+    "Suggest" : {
+      "comment" : "High watch mode in the picker: it suggests, a person gives",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreslå"
+          }
+        }
+      }
+    },
+    "When glucose keeps rising or stays high and nothing has been given or eaten for a while, the high watch suggests a correction or gives it. It goes by glucose itself, not by Loop's forecast." : {
+      "comment" : "High watch settings: explanation when off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når BS fortsetter å stige eller blir liggende høyt, og ingenting er gitt eller spist på en stund, foreslår eller gir høyvakten en korreksjon. Den går etter selve BS, ikke Loops prognose."
+          }
+        }
+      }
+    },
+    "Suggests a correction in Loop and in LoopFollow. The suggestion stays until it is given or declined, or until glucose comes down." : {
+      "comment" : "High watch settings: explanation of suggestion mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreslår en korreksjon i Loop og i LoopFollow. Forslaget står til det er gitt eller avslått, eller til BS kommer ned."
+          }
+        }
+      }
+    },
+    "Gives the correction itself and keeps watching until the window ends. Every dose shows in Loop, in LoopFollow and in Nightscout." : {
+      "comment" : "High watch settings: explanation of automatic mode",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gir korreksjonen selv og følger med til tidsrommet slutter. Hver dose vises i Loop, i LoopFollow og i Nightscout."
+          }
+        }
+      }
+    },
+    "Gives the correction itself in the hours below, and suggests it the rest of the day. Every dose shows in Loop, in LoopFollow and in Nightscout." : {
+      "comment" : "High watch settings: explanation of automatic mode around the clock",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gir korreksjonen selv i timene under, og foreslår den resten av døgnet. Hver dose vises i Loop, i LoopFollow og i Nightscout."
+          }
+        }
+      }
+    },
+    "When the insight's AI says a correction is needed, the high watch suggests it, or gives it in Automatic. When the AI says wait, it waits. Every limit below still holds, and without a fresh assessment it uses its own rules." : {
+      "comment" : "High watch settings: footer under follow the AI",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når AI-en i innsikten sier at det trengs en korreksjon, foreslår høyvakten den, eller gir den i Automatisk. Sier AI-en vent, venter den. Alle grensene under gjelder fortsatt, og uten en fersk vurdering bruker den sine egne regler."
+          }
+        }
+      }
+    },
+    "From" : {
+      "comment" : "High watch settings: start of the window",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra"
+          }
+        }
+      }
+    },
+    "To" : {
+      "comment" : "High watch settings: end of the window",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Til"
+          }
+        }
+      }
+    },
+    "Gives itself from" : {
+      "comment" : "High watch around the clock: start of the hours when automatic mode gives the dose",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gir selv fra"
+          }
+        }
+      }
+    },
+    "By day and at night it only suggests, also when Automatic is on. Look at what has been eaten and given before you give it." : {
+      "comment" : "High watch settings: footer when it watches around the clock",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På dagtid og om natten foreslår den bare, også når Automatisk er på. Se hva som er spist og gitt før du gir."
+          }
+        }
+      }
+    },
+    "From the late time until 06:00 both limits are 1 mmol/L higher and the dose is 60 %: glucose falls by itself more often after 23:00." : {
+      "comment" : "High watch settings: footer under the times",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra sent-tidspunktet til kl. 06 er begge grensene 1 mmol/L høyere og dosen 60 %: etter kl. 23 faller BS oftere av seg selv."
+          }
+        }
+      }
+    },
+    "Glucose" : {
+      "comment" : "High watch settings: header above the glucose limits",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blodsukker"
+          }
+        }
+      }
+    },
+    "Rising from" : {
+      "comment" : "High watch settings: the rising limit",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stiger fra"
+          }
+        }
+      }
+    },
+    "High from" : {
+      "comment" : "High watch settings: the high limit",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Høy fra"
+          }
+        }
+      }
+    },
+    "Rising: at or over the limit, up at least 0.3 over 15 minutes and 0.8 over half an hour. High: every reading for half an hour near the limit, and not falling." : {
+      "comment" : "High watch settings: footer under the glucose limits",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stiger: på eller over grensen, opp minst 0,3 siste 15 min og 0,8 siste halvtime. Høy: alle målinger siste halvtime nær grensen, og faller ikke."
+          }
+        }
+      }
+    },
+    "Dose" : {
+      "comment" : "High watch settings: header above the dose settings",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dose"
+          }
+        }
+      }
+    },
+    "Dose at 12 mmol/L" : {
+      "comment" : "High watch settings: the starting dose",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dose ved 12 mmol/L"
+          }
+        }
+      }
+    },
+    "Learned" : {
+      "comment" : "High watch settings: the dose it has learned",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lært"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "comment" : "High watch settings: button that asks Loop to forget the learned dose",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nullstill"
+          }
+        }
+      }
+    },
+    "Doses per evening" : {
+      "comment" : "High watch settings: doses per evening",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doser per kveld"
+          }
+        }
+      }
+    },
+    "Doses per 6 hours" : {
+      "comment" : "High watch around the clock: doses in any six hours",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doser per 6 timer"
+          }
+        }
+      }
+    },
+    "At least between" : {
+      "comment" : "High watch settings: minutes between doses",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minst mellom"
+          }
+        }
+      }
+    },
+    "%d min" : {
+      "comment" : "High watch settings: minutes (1: number)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d min"
+          }
+        }
+      }
+    },
+    "Under 10 mmol/L 65 % of the dose, under 12 80 %, never over 0.8 U or the maximum bolus. After each dose given it learns from the next three hours: smaller after a low, larger when glucose was still over 12 two hours on." : {
+      "comment" : "High watch settings: footer under the dose",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under 10 mmol/L 65 % av dosen, under 12 80 %, aldri over 0,8 E eller maks bolus. Etter hver dose som er gitt, lærer den av de neste tre timene: mindre etter en føling, større når BS fortsatt var over 12 to timer etter."
+          }
+        }
+      }
+    },
+    "Give insulin automatically?" : {
+      "comment" : "High watch: title of the confirmation before automatic mode is saved in Loop",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gi insulin automatisk?"
+          }
+        }
+      }
+    },
+    "From %1$@ to %2$@ the high watch gives insulin by itself, without asking: up to %3$@ per evening. Outside those hours it never gives anything itself. Keep the low alerts on." : {
+      "comment" : "High watch: what automatic mode means (1: start of the window)(2: end of the window)(3: units per evening, with unit)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra kl. %1$@ til %2$@ gir høyvakten insulin selv, uten å spørre: opptil %3$@ per kveld. Utenom de timene gir den aldri noe selv. Ha lav-varslene på."
+          }
+        }
+      }
+    },
+    "From %1$@ to %2$@ the high watch gives insulin by itself, without asking: up to %3$@ per 6 hours. Outside those hours it only suggests. Keep the low alerts on." : {
+      "comment" : "High watch around the clock: what automatic mode means (1: start of the hours)(2: end of the hours)(3: units per six hours, with unit)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra kl. %1$@ til %2$@ gir høyvakten insulin selv, uten å spørre: opptil %3$@ per 6 timer. Utenom de timene foreslår den bare. Ha lav-varslene på."
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "comment" : "High watch: cancels a confirmation",
+      "extractionState" : "manual",
+      "localizations" : {
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avbryt"
           }
         }
       }

@@ -215,6 +215,16 @@ struct LoopAlertDelivery: Codable, Equatable {
         }
     }
 
+    /// What the Loop phone gets for a kind its document doesn't list: Loop's own standard
+    /// (`CareAlertChoice.loopPhoneStandard` in Loop; change both together).
+    static func loopPhoneDefault(_ kind: LoopAlertKind) -> LoopAlertDelivery {
+        switch kind {
+        case .urgentLow, .low: return LoopAlertDelivery(day: .critical, night: .silent)
+        case .notLooping: return LoopAlertDelivery(day: .off, night: .off)
+        case .fallingFast, .high, .pumpFailure: return LoopAlertDelivery(day: .sound, night: .silent)
+        }
+    }
+
     func level(night isNight: Bool) -> LoopAlertLevel { isNight ? night : day }
 
     var isOff: Bool { day == .off && night == .off }
@@ -490,6 +500,76 @@ enum LoopAlertNightscout {
             "rules": rules.map(\.json),
         ]
     }
+
+    /// A change to Loop's own switch, the Loop phone's choices or its mute, in the same «Alert
+    /// Settings» message as the rules (contract: alerts remote v1). Only what changes is sent; Loop
+    /// takes it after its next run and writes its state document again.
+    static func settingsMessage(
+        by: String,
+        now: Date,
+        enabled: Bool? = nil,
+        loopPhoneNight: LoopAlertNight? = nil,
+        loopPhoneDelivery: [LoopAlertKind: LoopAlertDelivery] = [:],
+        mute: LoopAlertMuteRequest? = nil
+    ) -> [String: Any] {
+        var message: [String: Any] = [
+            "eventType": settingsEventType,
+            "created_at": iso(now),
+            "enteredBy": "LoopFollow",
+            "by": by,
+        ]
+        if let enabled { message["enabled"] = enabled }
+        var phone: [String: Any] = [:]
+        if let loopPhoneNight {
+            phone["night"] = ["start": loopPhoneNight.start, "end": loopPhoneNight.end]
+        }
+        if !loopPhoneDelivery.isEmpty {
+            var delivery: [String: Any] = [:]
+            for (kind, value) in loopPhoneDelivery {
+                delivery[kind.rawValue] = ["day": value.day.rawValue, "night": value.night.rawValue]
+            }
+            phone["delivery"] = delivery
+        }
+        if !phone.isEmpty { message["loopPhone"] = phone }
+        if let mute { message["loopPhoneMute"] = mute.json }
+        return message
+    }
+}
+
+/// The parts of «Alert Settings» a Loop can take, as its state document lists them in `remote`.
+/// A Loop from before 10 December 2026 lists none, and only takes the rules.
+enum LoopAlertRemotePart: String, CaseIterable {
+    case rules
+    /// Loop's master switch for the whole alert system.
+    case enabled
+    /// The Loop phone's night window and its level per kind.
+    case loopPhone
+    /// Muting the Loop phone's own notifications.
+    case mute
+}
+
+/// What LoopFollow asks for in `loopPhoneMute`.
+enum LoopAlertMuteRequest: Equatable {
+    /// Mute the Loop phone's notifications until `until`; nil = until someone turns them on again.
+    case on(until: Date?)
+    case off
+
+    var json: [String: Any] {
+        switch self {
+        case let .on(until):
+            var json: [String: Any] = ["on": true]
+            if let until { json["until"] = LoopAlertNightscout.iso(until) }
+            return json
+        case .off:
+            return ["on": false]
+        }
+    }
+
+    /// «Until 17:00»: today's 17:00, offered until 16:45 (after that it would mute almost nothing).
+    static func fivePM(now: Date, calendar: Calendar = .current) -> Date? {
+        guard let five = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: now) else { return nil }
+        return five.timeIntervalSince(now) >= 15 * 60 ? five : nil
+    }
 }
 
 // MARK: - Encryption of this phone's push address
@@ -557,6 +637,20 @@ struct LoopAlertState: Equatable {
         var error: String?
     }
 
+    /// The Loop phone's own notifications are muted (`loopPhoneMute`). Loop keeps evaluating and
+    /// every LoopFollow still gets its pushes.
+    struct Mute: Equatable {
+        var since: Date?
+        /// Nil: until someone turns them on again.
+        var until: Date?
+        var by: String?
+
+        /// A mute whose end has passed is over.
+        func isActive(at date: Date) -> Bool {
+            until.map { date < $0 } ?? true
+        }
+    }
+
     /// Loop's master switch «Varsler»: off, Loop evaluates and sends nothing.
     var enabled: Bool
     var updatedAt: Date?
@@ -567,8 +661,27 @@ struct LoopAlertState: Equatable {
     /// The kinds Loop's document has a rule for: a kind it lacks is one this Loop doesn't know yet,
     /// and is never sent to it.
     var knownKinds: Set<LoopAlertKind>
+    /// What this Loop takes in «Alert Settings» (`remote`); empty from a Loop that only takes rules.
+    var remote: Set<String>
+    /// The Loop phone's night window; nil when the document doesn't have it.
+    var loopPhoneNight: LoopAlertNight?
+    /// The Loop phone's level per kind, by day and by night; a kind the document lacks is missing.
+    var loopPhoneDelivery: [LoopAlertKind: LoopAlertDelivery]
+    /// The mute as the document has it; ask `activeMute(at:)` whether it still holds.
+    var loopPhoneMute: Mute?
 
-    init(enabled: Bool, updatedAt: Date? = nil, rules: [LoopAlertRule], loopPhonePerson: String? = nil, episodes: [Episode] = [], subscribers: [Subscriber] = []) {
+    init(
+        enabled: Bool,
+        updatedAt: Date? = nil,
+        rules: [LoopAlertRule],
+        loopPhonePerson: String? = nil,
+        episodes: [Episode] = [],
+        subscribers: [Subscriber] = [],
+        remote: Set<String> = [],
+        loopPhoneNight: LoopAlertNight? = nil,
+        loopPhoneDelivery: [LoopAlertKind: LoopAlertDelivery] = [:],
+        loopPhoneMute: Mute? = nil
+    ) {
         self.enabled = enabled
         self.updatedAt = updatedAt
         self.rules = rules
@@ -576,6 +689,25 @@ struct LoopAlertState: Equatable {
         self.loopPhonePerson = loopPhonePerson
         self.episodes = episodes
         self.subscribers = subscribers
+        self.remote = remote
+        self.loopPhoneNight = loopPhoneNight
+        self.loopPhoneDelivery = loopPhoneDelivery
+        self.loopPhoneMute = loopPhoneMute
+    }
+
+    /// Whether this Loop takes that part of «Alert Settings» from LoopFollow.
+    func acceptsRemote(_ key: String) -> Bool { remote.contains(key) }
+
+    func acceptsRemote(_ part: LoopAlertRemotePart) -> Bool { acceptsRemote(part.rawValue) }
+
+    /// The Loop phone's levels for a kind: what the document has, else Loop's standard for it.
+    func loopPhoneLevels(_ kind: LoopAlertKind) -> LoopAlertDelivery {
+        loopPhoneDelivery[kind] ?? .loopPhoneDefault(kind)
+    }
+
+    /// The mute, while it holds.
+    func activeMute(at date: Date) -> Mute? {
+        loopPhoneMute.flatMap { $0.isActive(at: date) ? $0 : nil }
     }
 
     /// Reads Loop's document; unknown or broken parts are left out, never the whole.
@@ -592,7 +724,32 @@ struct LoopAlertState: Equatable {
         let found = LoopAlertRule.list(raw["rules"])
         knownKinds = Set(found.map(\.kind))
         rules = LoopAlertKind.allCases.map { kind in found.first { $0.kind == kind } ?? .default(kind) }
-        loopPhonePerson = (raw["loopPhone"] as? [String: Any])?["person"] as? String
+        let phone = raw["loopPhone"] as? [String: Any]
+        loopPhonePerson = phone?["person"] as? String
+        remote = Set(((raw["remote"] as? [Any]) ?? []).compactMap { $0 as? String })
+        if let night = phone?["night"] as? [String: Any],
+           let start = number(night["start"]).map({ Int($0) }), let end = number(night["end"]).map({ Int($0) }),
+           (0 ..< 1440).contains(start), (0 ..< 1440).contains(end)
+        {
+            loopPhoneNight = LoopAlertNight(start: start, end: end)
+        } else {
+            loopPhoneNight = nil
+        }
+        var phoneDelivery: [LoopAlertKind: LoopAlertDelivery] = [:]
+        for (key, value) in (phone?["delivery"] as? [String: Any]) ?? [:] {
+            guard let kind = LoopAlertKind(rawValue: key), let entry = value as? [String: Any],
+                  let delivery = LoopAlertDelivery.read(entry, kind: kind)
+            else { continue }
+            phoneDelivery[kind] = delivery
+        }
+        loopPhoneDelivery = phoneDelivery
+        // null, missing or anything but an object: not muted.
+        if let mute = raw["loopPhoneMute"] as? [String: Any] {
+            let by = (mute["by"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            loopPhoneMute = Mute(since: date(mute["since"]), until: date(mute["until"]), by: by)
+        } else {
+            loopPhoneMute = nil
+        }
         episodes = ((raw["episodes"] as? [[String: Any]]) ?? []).compactMap { e in
             guard let id = e["id"] as? String, !id.isEmpty else { return nil }
             let kindName = (e["kind"] as? String) ?? ""
@@ -642,6 +799,86 @@ struct LoopAlertState: Equatable {
             if ia != ib { return ia < ib }
             return (a.startedAt ?? .distantPast) > (b.startedAt ?? .distantPast)
         }
+    }
+}
+
+// MARK: - Sent to Loop from here, not in its state yet
+
+/// Changes to Loop's own settings sent from this phone. Loop takes them after its next run (within
+/// about 5 minutes), so they are laid over its state here until a state document newer than the
+/// send shows them, or for 10 minutes; after that what Loop says is what is shown.
+struct LoopAlertRemoteOverlay: Equatable {
+    static let lifetime: TimeInterval = 10 * 60
+
+    struct Sent<Value: Equatable>: Equatable {
+        var value: Value
+        var at: Date
+    }
+
+    var enabled: Sent<Bool>?
+    var night: Sent<LoopAlertNight>?
+    var delivery: [LoopAlertKind: Sent<LoopAlertDelivery>] = [:]
+    var mute: Sent<LoopAlertMuteRequest>?
+
+    var isEmpty: Bool { enabled == nil && night == nil && delivery.isEmpty && mute == nil }
+
+    private static func holds(_ at: Date, now: Date) -> Bool {
+        now.timeIntervalSince(at) < lifetime
+    }
+
+    /// Whether anything sent is still waiting for Loop at `now`.
+    func isWaiting(now: Date) -> Bool {
+        [enabled?.at, night?.at, mute?.at].compactMap { $0 }.contains { Self.holds($0, now: now) }
+            || delivery.values.contains { Self.holds($0.at, now: now) }
+    }
+
+    /// Whether Loop's state has the mute that was asked for.
+    static func matches(_ request: LoopAlertMuteRequest, _ mute: LoopAlertState.Mute?, now: Date) -> Bool {
+        let active = mute.flatMap { $0.isActive(at: now) ? $0 : nil }
+        switch request {
+        case .off:
+            return active == nil
+        case let .on(until):
+            guard let active else { return false }
+            switch (until, active.until) {
+            case (nil, nil): return true
+            case let (asked?, has?): return abs(asked.timeIntervalSince(has)) < 2
+            default: return false
+            }
+        }
+    }
+
+    /// Drops what Loop's state now shows (in a document written after the send) and what is older
+    /// than the lifetime.
+    mutating func prune(confirmedBy state: LoopAlertState?, now: Date) {
+        func done<Value: Equatable>(_ sent: Sent<Value>, _ matches: (LoopAlertState) -> Bool) -> Bool {
+            guard Self.holds(sent.at, now: now) else { return true }
+            guard let state, let updatedAt = state.updatedAt, updatedAt > sent.at else { return false }
+            return matches(state)
+        }
+        if let sent = enabled, done(sent, { $0.enabled == sent.value }) { enabled = nil }
+        if let sent = night, done(sent, { $0.loopPhoneNight == sent.value }) { night = nil }
+        if let sent = mute, done(sent, { Self.matches(sent.value, $0.loopPhoneMute, now: now) }) { mute = nil }
+        for (kind, sent) in delivery where done(sent, { $0.loopPhoneDelivery[kind] == sent.value }) {
+            delivery[kind] = nil
+        }
+    }
+
+    /// Loop's state with what was sent from here laid over it. `person`: who muted, for a mute sent here.
+    func applied(to state: LoopAlertState, person: String, now: Date) -> LoopAlertState {
+        var shown = state
+        if let enabled, Self.holds(enabled.at, now: now) { shown.enabled = enabled.value }
+        if let night, Self.holds(night.at, now: now) { shown.loopPhoneNight = night.value }
+        for (kind, sent) in delivery where Self.holds(sent.at, now: now) {
+            shown.loopPhoneDelivery[kind] = sent.value
+        }
+        if let mute, Self.holds(mute.at, now: now) {
+            switch mute.value {
+            case let .on(until): shown.loopPhoneMute = LoopAlertState.Mute(since: mute.at, until: until, by: person)
+            case .off: shown.loopPhoneMute = nil
+            }
+        }
+        return shown
     }
 }
 

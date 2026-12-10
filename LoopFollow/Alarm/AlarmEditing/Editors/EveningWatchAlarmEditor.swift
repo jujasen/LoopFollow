@@ -3,10 +3,13 @@
 
 import SwiftUI
 
-/// The alarm for Loop's high watch (the evening watch, in the code), and Loop's own settings for it to read.
+/// The alarm for Loop's high watch (the evening watch, in the code), and Loop's own settings for
+/// it: to read, and with a Loop that takes them from LoopFollow, to change («Endre i Loop»).
 struct EveningWatchAlarmEditor: View {
     @Binding var alarm: Alarm
     @ObservedObject private var loopSettings = Storage.shared.eveningWatchLoopSettings
+    /// What was sent to Loop from here shows at once, before Loop's profile has it.
+    @ObservedObject private var remote = EveningWatchRemoteStore.shared
 
     var body: some View {
         Group {
@@ -18,7 +21,7 @@ struct EveningWatchAlarmEditor: View {
                 header: Text(String(localized: "In Loop", table: "EveningWatch", comment: "Section header: the evening watch's settings in Loop")),
                 footer: Text(EveningWatchText.declineReachesLoop)
             ) {
-                if let settings = loopSettings.value {
+                if let settings = remote.shown(loopSettings.value) {
                     row(String(localized: "Mode", table: "EveningWatch", comment: "Evening watch setting"), EveningWatchText.mode(settings.mode))
                     if let follows = settings.followsAI {
                         row(String(localized: "Follows the AI", table: "EveningWatch", comment: "High watch setting: follows the insight AI's assessment"), follows ? String(localized: "Yes", table: "EveningWatch", comment: "A setting that is on") : String(localized: "No", table: "EveningWatch", comment: "A setting that is off"))
@@ -45,6 +48,20 @@ struct EveningWatchAlarmEditor: View {
                     }
                     if let iob = settings.maximumIOB {
                         row(String(localized: "Insulin on board under", table: "EveningWatch", comment: "Evening watch setting"), EveningWatchText.unitsWithUnit(iob))
+                    }
+                    if settings.canChangeFromHere {
+                        NavigationLink(EveningWatchText.changeInLoop) {
+                            EveningWatchRemoteSettingsView()
+                        }
+                        if remote.isWaitingForLoop {
+                            Text(EveningWatchText.sent)
+                                .font(.footnote)
+                                .foregroundColor(.secondary)
+                        }
+                    } else {
+                        Text(EveningWatchText.updateLoopToChange)
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
                     }
                 } else {
                     Text(EveningWatchText.notUploaded)
