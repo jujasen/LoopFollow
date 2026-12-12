@@ -28,6 +28,9 @@ struct UnitsConfigurationView: View {
     @State private var glucoseUnit = UnitSettingsStore.shared.glucoseUnit
     @State private var lowValue = Storage.shared.lowLine.value
     @State private var highValue = Storage.shared.highLine.value
+    @State private var followsLoop = Storage.shared.timeInRangeFollowsLoop.value
+    /// The range set in Loop, nil before Loop has shared one.
+    private var loopRange: LoopTimeInRange? { LoopAlertStore.shared.state?.timeInRange }
 
     /// Formats a mg/dL threshold pair in the currently selected glucose unit,
     /// e.g. "70–180" or "3.9–10.0".
@@ -80,16 +83,33 @@ struct UnitsConfigurationView: View {
                         lowValue: $lowValue,
                         highValue: $highValue,
                         glucoseUnit: glucoseUnit,
-                        bounds: rangeBounds(for:)
+                        bounds: rangeBounds(for:),
+                        onOwnChoice: { followsLoop = false }
                     )
                 } label: {
                     RangeModeRow(mode: rangeMode, bounds: rangeBounds(for: rangeMode))
                 }
                 .accessibilityLabel("Range Mode, \(rangeMode.title)")
+
+                Toggle(isOn: $followsLoop) {
+                    Text("Follow Loop", comment: "Range settings: switch that takes the time in range range set in Loop")
+                }
+                .onChange(of: followsLoop) { newValue in
+                    Storage.shared.timeInRangeFollowsLoop.value = newValue
+                    guard newValue else { return }
+                    LoopTimeInRange.apply(loopRange)
+                    rangeMode = UnitSettingsStore.shared.timeInRangeMode
+                    lowValue = Storage.shared.lowLine.value
+                    highValue = Storage.shared.highLine.value
+                }
             } header: {
                 Text("Range")
             } footer: {
-                Text("Cut-offs in \(glucoseUnit.rawValue).")
+                if let loopRange {
+                    Text("Set in Loop: \(rangeBounds(loopRange.low, loopRange.high)) \(glucoseUnit.rawValue). With Follow Loop on, everyone counts time in range the same way; choosing a range here turns it off.", comment: "Range settings footer: the range set in Loop (1: range, 2: unit)")
+                } else {
+                    Text("Cut-offs in \(glucoseUnit.rawValue).")
+                }
             }
 
             Section {
@@ -161,6 +181,8 @@ private struct RangeModeList: View {
     @Binding var highValue: Double
     let glucoseUnit: GlucoseDisplayUnit
     let bounds: (TimeInRangeDisplayMode) -> String
+    /// A range chosen here is this phone's own: it stops following Loop.
+    var onOwnChoice: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
 
@@ -169,6 +191,7 @@ private struct RangeModeList: View {
             Section {
                 ForEach(TimeInRangeDisplayMode.allCases, id: \.self) { mode in
                     Button {
+                        if selection != mode { onOwnChoice() }
                         selection = mode
                         if mode != .custom {
                             dismiss()
@@ -210,10 +233,12 @@ private struct RangeModeList: View {
             Observable.shared.chartSettingsChanged.value = true
         }
         .onChange(of: lowValue) { newValue in
+            if abs(Storage.shared.lowLine.value - newValue) >= 0.5 { onOwnChoice() }
             Storage.shared.lowLine.value = newValue
             Observable.shared.chartSettingsChanged.value = true
         }
         .onChange(of: highValue) { newValue in
+            if abs(Storage.shared.highLine.value - newValue) >= 0.5 { onOwnChoice() }
             Storage.shared.highLine.value = newValue
             Observable.shared.chartSettingsChanged.value = true
         }

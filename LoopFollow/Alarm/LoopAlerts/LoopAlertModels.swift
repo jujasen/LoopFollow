@@ -725,6 +725,8 @@ struct LoopAlertState: Equatable {
     var loopPhoneMute: Mute?
     /// The expired pod that still delivers; nil when there is none (or from an older Loop).
     var pod: Pod?
+    /// The range time in range is counted in, set in Loop; nil from an older Loop.
+    var timeInRange: LoopTimeInRange?
 
     init(
         enabled: Bool,
@@ -737,7 +739,8 @@ struct LoopAlertState: Equatable {
         loopPhoneNight: LoopAlertNight? = nil,
         loopPhoneDelivery: [LoopAlertKind: LoopAlertDelivery] = [:],
         loopPhoneMute: Mute? = nil,
-        pod: Pod? = nil
+        pod: Pod? = nil,
+        timeInRange: LoopTimeInRange? = nil
     ) {
         self.enabled = enabled
         self.updatedAt = updatedAt
@@ -751,6 +754,7 @@ struct LoopAlertState: Equatable {
         self.loopPhoneDelivery = loopPhoneDelivery
         self.loopPhoneMute = loopPhoneMute
         self.pod = pod
+        self.timeInRange = timeInRange
     }
 
     /// Whether this Loop takes that part of «Alert Settings» from LoopFollow.
@@ -823,6 +827,7 @@ struct LoopAlertState: Equatable {
             loopPhoneMute = nil
         }
         pod = Pod(json: raw["pod"])
+        timeInRange = LoopTimeInRange(json: raw["timeInRange"])
         episodes = ((raw["episodes"] as? [[String: Any]]) ?? []).compactMap { e in
             guard let id = e["id"] as? String, !id.isEmpty else { return nil }
             let kindName = (e["kind"] as? String) ?? ""

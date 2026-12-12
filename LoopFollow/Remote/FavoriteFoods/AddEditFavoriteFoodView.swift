@@ -22,6 +22,8 @@ struct AddEditFavoriteFoodView: View {
     @State private var portions: [FavoriteFoodPortion]
     @State private var folderID: String?
     @State private var isConfirmingDelete = false
+    @State private var isNamingFolder = false
+    @State private var newFolderName = ""
 
     /// Emoji offered as one tap each, matching the ones the carb screen uses plus a few common meals.
     private static let quickEmojis = ["🍭", "🍎", "🥣", "🍞", "🥪", "🍝", "🌮", "🍕", "🍟", "🍫", "🍽️"]
@@ -112,14 +114,22 @@ struct AddEditFavoriteFoodView: View {
 
             absorptionSection
 
-            if !storedFolders.value.isEmpty {
-                Section(header: Text("Folder")) {
+            // Always, so the first folder can be made from here too (Julia, 12 December 2026: a
+            // new favorite should offer to change the carbs, the name, the emoji and the folder).
+            Section(header: Text("Folder")) {
+                if !storedFolders.value.isEmpty {
                     Picker("Folder", selection: $folderID) {
                         Text("No Folder").tag(String?.none)
                         ForEach(storedFolders.value) { folder in
                             Text(folder.title).tag(String?.some(folder.id))
                         }
                     }
+                }
+                Button {
+                    newFolderName = ""
+                    isNamingFolder = true
+                } label: {
+                    Label(String(localized: "New Folder…", comment: "Button on the favorite food screen that makes a new folder"), systemImage: "folder.badge.plus")
                 }
             }
 
@@ -156,6 +166,13 @@ struct AddEditFavoriteFoodView: View {
                     .disabled(saveDisabledReason != nil)
             }
         }
+        .alert(String(localized: "New Folder"), isPresented: $isNamingFolder) {
+            TextField(String(localized: "Name"), text: $newFolderName)
+            Button(String(localized: "Make", comment: "Button that makes the new favorite food folder"), action: addFolder)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The food is filed in it when you save.", comment: "Message in the alert that names a new favorite food folder")
+        }
         .alert("Delete “\(originalFood?.name ?? "")”?", isPresented: $isConfirmingDelete) {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) {
@@ -167,6 +184,19 @@ struct AddEditFavoriteFoodView: View {
         } message: {
             Text("Are you sure you want to delete this food?")
         }
+    }
+
+    /// Makes the folder (or finds one by that name) and files the food in it.
+    private func addFolder() {
+        let trimmed = newFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if let existing = storedFolders.value.first(where: { $0.name.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+            folderID = existing.id
+            return
+        }
+        let folder = FavoriteFoodFolder(name: trimmed)
+        FavoriteFoodsStore.saveFolder(folder)
+        folderID = folder.id
     }
 
     private var nameSection: some View {

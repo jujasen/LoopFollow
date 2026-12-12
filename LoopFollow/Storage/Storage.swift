@@ -309,6 +309,8 @@ class Storage {
     var showStdDev = StorageValue<Bool>(key: "showStdDev", defaultValue: true)
     var showTITR = StorageValue<Bool>(key: "showTITR", defaultValue: false)
     var timeInRangeModeRaw = StorageValue<String>(key: "timeInRangeMode", defaultValue: "TIR")
+    /// Takes the time-in-range range set in Loop (Loop's state document in Nightscout).
+    var timeInRangeFollowsLoop = StorageValue<Bool>(key: "timeInRangeFollowsLoop", defaultValue: true)
 
     static let shared = Storage()
     private init() {}

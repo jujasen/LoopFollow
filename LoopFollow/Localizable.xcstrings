@@ -8895,6 +8895,94 @@
           }
         }
       }
+    },
+    "Follow Loop": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Følg Loop"
+          }
+        }
+      }
+    },
+    "Set in Loop: %@ %@. With Follow Loop on, everyone counts time in range the same way; choosing a range here turns it off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satt i Loop: %@ %@. Med «Følg Loop» på regner alle tid i mål likt. Velger du et område her, slås det av."
+          }
+        }
+      }
+    },
+    "New Folder…": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ny mappe …"
+          }
+        }
+      }
+    },
+    "Make": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lag"
+          }
+        }
+      }
+    },
+    "The food is filed in it when you save.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matretten legges i den når du lagrer."
+          }
+        }
+      }
+    },
+    "Folders, Order and New Foods": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapper, rekkefølge og nye matretter"
+          }
+        }
+      }
+    },
+    "Tap a food to change its name, carbs, emoji or folder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trykk på en matrett for å endre navn, karbo, emoji eller mappe."
+          }
+        }
+      }
+    },
+    "Edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rediger"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

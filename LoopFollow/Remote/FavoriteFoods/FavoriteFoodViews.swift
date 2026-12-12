@@ -145,6 +145,12 @@ struct FavoriteFoodPickerView: View {
     let onSelect: (StoredFavoriteFood?, FavoriteFoodPortion?) -> Void
 
     @State private var searchText = ""
+    /// "Edit" is on: a tap opens a food's editor instead of choosing it (Julia, 12 December 2026:
+    /// "når man går inn på alle favoritter må man kunne redigere favorittlisten og enkle
+    /// favoritter via der").
+    @State private var isEditing = false
+    @State private var editingFoodID: String?
+    @State private var showsWholeList = false
 
     private var sections: [FavoriteFoodSection] {
         FavoriteFoodsStore.sections(searchQuery: searchText, includeEmptySections: false)
@@ -153,7 +159,17 @@ struct FavoriteFoodPickerView: View {
     var body: some View {
         NavigationStack {
             List {
-                if selectedFood != nil {
+                if isEditing {
+                    Section {
+                        Button {
+                            showsWholeList = true
+                        } label: {
+                            Label(String(localized: "Folders, Order and New Foods", comment: "Button in the list of all favorites, in edit mode, opening the full favorite foods screen"), systemImage: "folder")
+                        }
+                    } footer: {
+                        Text("Tap a food to change its name, carbs, emoji or folder.", comment: "Footer in the list of all favorites in edit mode")
+                    }
+                } else if selectedFood != nil {
                     Section {
                         Button(role: .destructive) {
                             onSelect(nil, nil)
@@ -174,7 +190,21 @@ struct FavoriteFoodPickerView: View {
                 ForEach(sections) { section in
                     Section(header: Text(sectionTitle(for: section))) {
                         ForEach(section.foods) { food in
-                            foodRows(for: food)
+                            if isEditing {
+                                Button {
+                                    editingFoodID = food.id
+                                } label: {
+                                    HStack {
+                                        FavoriteFoodRow(food: food, tileSize: 38)
+                                        Image(systemName: "pencil")
+                                            .foregroundColor(.accentColor)
+                                    }
+                                }
+                            } else {
+                                foodRows(for: food)
+                                    .swipeActions(edge: .trailing) { editAction(food) }
+                                    .contextMenu { editAction(food) }
+                            }
                         }
                     }
                 }
@@ -186,8 +216,37 @@ struct FavoriteFoodPickerView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        withAnimation { isEditing.toggle() }
+                    } label: {
+                        if isEditing {
+                            Text("Done").fontWeight(.semibold)
+                        } else {
+                            Text(String(localized: "Edit", comment: "Button that lets the list of all favorites be edited"))
+                        }
+                    }
+                }
+            }
+            .navigationDestination(item: $editingFoodID) { id in
+                if let food = storedFoods.value.first(where: { $0.id == id }) {
+                    AddEditFavoriteFoodView(food: food)
+                }
+            }
+            .navigationDestination(isPresented: $showsWholeList) {
+                FavoriteFoodsView()
             }
         }
+    }
+
+    /// Opens the food's editor; on a swipe or a long press, also outside "Edit".
+    private func editAction(_ food: StoredFavoriteFood) -> some View {
+        Button {
+            editingFoodID = food.id
+        } label: {
+            Label(String(localized: "Edit", comment: "Swipe action on a food in the list of all favorites that opens its editor"), systemImage: "pencil")
+        }
+        .tint(.accentColor)
     }
 
     /// A food with several amounts lists each amount as its own tappable row, so picking

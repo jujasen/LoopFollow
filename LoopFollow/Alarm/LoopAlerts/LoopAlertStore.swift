@@ -78,6 +78,7 @@ final class LoopAlertStore: ObservableObject {
            let raw = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         {
             state = LoopAlertState(document: raw)
+            LoopTimeInRange.apply(state?.timeInRange)
         }
         if Storage.shared.loopAlertSettings.value.isOn,
            let uploaded = defaults.object(forKey: Self.uploadedAtKey) as? Date
@@ -242,6 +243,7 @@ final class LoopAlertStore: ObservableObject {
                 ?? foods.first { $0["type"] as? String == LoopAlertNightscout.stateType }
             if let raw, let found = LoopAlertState(document: raw) {
                 if found != state { state = found }
+                LoopTimeInRange.apply(found.timeInRange)
                 forgetConfirmedLocally(in: found)
                 pruneRemoteOverlay()
                 prunePodAsk()
