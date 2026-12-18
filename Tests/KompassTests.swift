@@ -284,15 +284,99 @@ struct KompassTests {
 
     // MARK: The request
 
-    @Test("One question holds every part of the page")
+    @Test("One question holds every part of the page, with the shape in the instructions")
     func oneRequest() throws {
         let request = KompassBrain.request(journal: "JOURNAL", model: "claude-opus-5-5")
-        let schema = try #require(((request["output_config"] as? [String: Any])?["format"] as? [String: Any])?["schema"] as? [String: Any])
-        let properties = try #require(schema["properties"] as? [String: Any])
-        #expect(Set(properties.keys) == ["now", "summary", "patterns", "settings"])
-        #expect((request["output_config"] as? [String: Any])?["effort"] as? String == "medium")
+        let output = try #require(request["output_config"] as? [String: Any])
+        // The whole page as a structured output schema is refused by the API ("The compiled
+        // grammar is too large"), so no schema is sent for the assessment.
+        #expect(output["format"] == nil)
+        #expect(output["effort"] as? String == "medium")
+        let system = try #require((request["system"] as? [[String: Any]])?.first?["text"] as? String)
+        #expect(system.contains("Svar med bare JSON-objektet"))
+        for field in ["\"now\"", "\"summary\"", "\"patterns\"", "\"settings\"", "\"lanes\"", "\"packages\"", "\"correction_units\"", "\"from_hour\"", "\"high_watch\""] {
+            #expect(system.contains(field), "\(field) is missing from the shape")
+        }
         // Thinking is the model's own to decide on Opus 5.5: no thinking parameter, no sampling.
         #expect(request["thinking"] == nil)
         #expect(request["temperature"] == nil)
+    }
+
+    @Test("A schema the API refuses is taken out and written into the instructions")
+    func schemaRefusal() throws {
+        #expect(KompassBrain.isSchemaRefusal("The compiled grammar is too large, which would cause performance issues. Simplify your tool schemas or reduce the number of strict tools."))
+        #expect(KompassBrain.isSchemaRefusal("Schema is too complex for compilation."))
+        #expect(!KompassBrain.isSchemaRefusal("Overloaded"))
+
+        let body: [String: Any] = [
+            "max_tokens": 16000,
+            "system": [["type": "text", "text": "SYSTEM"]],
+            "messages": [["role": "user", "content": "Hei"]],
+            "output_config": ["effort": "medium", "format": ["type": "json_schema", "schema": InsightChat.schema] as [String: Any]] as [String: Any],
+        ]
+        let plain = try #require(KompassBrain.withoutFormat(body))
+        let output = try #require(plain["output_config"] as? [String: Any])
+        #expect(output["format"] == nil)
+        #expect(output["effort"] as? String == "medium")
+        let system = try #require(plain["system"] as? [[String: Any]])
+        #expect(system.count == 2)
+        #expect(system.first?["text"] as? String == "SYSTEM")
+        #expect((system.last?["text"] as? String)?.contains("\"proposals\"") == true)
+        // Nothing more to take away the second time, so it can't go in a circle.
+        #expect(KompassBrain.withoutFormat(plain) == nil)
+    }
+
+    @Test("An answer in a code block, with fields missing or of the wrong kind, is still read")
+    func forgivingReading() throws {
+        let json = """
+        Her er vurderingen:
+        ```json
+        {
+          "now": {
+            "level": "Watch", "headline": "Stiger etter frokost",
+            "why": [{"kind": "Meal", "label": "Skive kl. 08:21", "detail": "Brød går raskt inn."}, {"kind": "other"}, "tull"],
+            "ahead": [{"minutes": 30.0, "low": "7,5", "high": 11}, {"minutes": "60", "low": 7, "high": 12}],
+            "advice": "Ingenting å gjøre nå.", "correction_units": "0.1"
+          },
+          "summary": "Det går greit.",
+          "patterns": [
+            {"id": "Frokost-Topp", "title": "Høy topp etter frokost", "tone": "HIGH", "horizon": "Days", "settings": ["Carb_Ratio"], "dates": ["2026-12-17"], "from_hour": 7, "to_hour": 12.5},
+            "ikke et mønster"
+          ],
+          "settings": {
+            "verdict": "Bør få stå i ro.",
+            "lanes": [{"key": "Basal", "segments": [{"from_hour": 0, "to_hour": 24.0, "state": "Stable"}]}],
+            "packages": [{"id": "p1", "title": "Mer til frokost", "changes": [
+              {"setting": "carb_ratio", "set": "both", "start_hour": 6, "end_hour": 10, "from": 20, "to": 18, "why": "Topp etter frokost"},
+              {"setting": "carb_ratio"}
+            ]}]
+          }
+        }
+        ```
+        """
+        let document = try KompassBrain.document(fromJSON: json, reading: KompassReading(date: Self.t0, mmol: 9.4), memory: KompassMemory(), model: "test", by: "Loop", now: Self.t0)
+        #expect(document.now.level == .watch)
+        #expect(document.now.why.map(\.kind) == ["meal"])
+        #expect(document.now.ahead.map(\.minutes) == [30, 60])
+        #expect(document.now.ahead.first?.low == 7.5)
+        #expect(abs(document.now.correctionUnits - 0.1) < 0.001)
+        #expect(document.now.aheadText == "")
+        #expect(document.patterns.map(\.id) == ["frokost-topp"])
+        #expect(document.patterns.first?.tone == .high)
+        #expect(document.patterns.first?.horizon == "days")
+        #expect(document.patterns.first?.settings == ["carb_ratio"])
+        #expect(document.patterns.first?.toHour == 12.5)
+        #expect(document.settings.lanes.count == 5)
+        #expect(document.settings.lanes.first?.segments.map(\.state) == [.stable])
+        #expect(document.settings.packages.first?.changes.count == 1)
+    }
+
+    @Test("An answer without the page's main parts is not shown")
+    func unreadableAnswer() {
+        for json in ["Beklager, jeg kan ikke svare.", "{\"summary\": \"Bare dette.\"}", "{\"now\": {\"headline\": \"\"}, \"summary\": \"x\", \"settings\": {}}"] {
+            #expect(throws: KompassBrain.Failure.self) {
+                try KompassBrain.document(fromJSON: json, reading: KompassReading(date: Self.t0, mmol: 9.4), memory: KompassMemory(), model: "test", by: "Loop", now: Self.t0)
+            }
+        }
     }
 }
