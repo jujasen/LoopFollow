@@ -140,7 +140,10 @@ struct EveningWatchTests {
 
     @Test("#hide — a suggestion hidden here is no longer open for the alarm")
     func hidden() throws {
-        let store = AIBolusSuggestionStore(defaults: UserDefaults(suiteName: "EveningWatchTests.hidden")!)
+        // Start clean: an earlier run on the same simulator has already hidden the suggestion.
+        let defaults = UserDefaults(suiteName: "EveningWatchTests.hidden")!
+        defaults.removePersistentDomain(forName: "EveningWatchTests.hidden")
+        let store = AIBolusSuggestionStore(defaults: defaults)
         store.update(AIBolusSuggestion.parse([Self.suggestion()], now: Self.now), now: Self.now)
         let suggestion = try #require(store.visible(now: Self.now).first)
         store.hide(suggestion, at: Self.now)

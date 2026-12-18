@@ -14,6 +14,10 @@ struct MoreMenuView: View {
     @State private var currentVersion: String = AppVersionManager().version()
     @State private var searchText = ""
     @ObservedObject private var nightscoutURL = Storage.shared.url
+    @ObservedObject private var insight = LoopInsightStore.shared
+    @StateObject private var remote = RemoteSettingsViewModel()
+    /// What the Loop part shows over the page: the pump, the sensor, «Om Walter».
+    @State private var loopSheet: LoopSettingsSheet?
 
     private var isSearching: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -28,9 +32,11 @@ struct MoreMenuView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Menu")
+        .navigationTitle("Innstillinger")
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: "Search")
+        // On the list, not on a section: an alert or sheet on a section does not come up.
+        .sheet(item: $loopSheet) { LoopSettingsSheetView(sheet: $0) }
         .overlay {
             if isSearching, filteredSearchItems.isEmpty {
                 VStack(spacing: 8) {
@@ -48,6 +54,7 @@ struct MoreMenuView: View {
             }
         }
         .task {
+            await insight.refresh()
             await fetchVersionInfo()
         }
         .alert(alertTitle, isPresented: $showAlert) {
@@ -70,22 +77,43 @@ struct MoreMenuView: View {
 
     // MARK: - Menu content
 
+    /// One page in two parts (Julia, 18 December 2026): first what is Loop's and is sent to his
+    /// phone, built like Loop's own Settings; then what is only about LoopFollow on this phone.
     @ViewBuilder
     private var menuContent: some View {
-        // Settings
-        Section {
-            NavigationLink(value: SettingsRoute.settings) {
-                Label("Settings", systemImage: "gearshape")
+        LoopSettingsPart(sheet: $loopSheet)
+
+        let own = SettingsRoute.ownSections(nightscoutConfigured: !nightscoutURL.value.isEmpty)
+        ForEach(Array(own.enumerated()), id: \.offset) { index, section in
+            Section {
+                ForEach(section.routes) { route in
+                    NavigationLink(value: route) {
+                        LoopStyleRow(title: route.title, detail: route.detail) {
+                            LoopSymbol(route.icon, route.tint)
+                        }
+                    }
+                }
+            } header: {
+                if index == 0 {
+                    SettingsPartHeader(title: "LoopFollow", caption: "Bare denne telefonen. Ingenting her endrer noe hos Walter.", section: section.header)
+                } else {
+                    Text(section.header)
+                }
             }
         }
 
-        // Features
-        Section("Features") {
-            ForEach(TabItem.featureOrder) { item in
-                FullRowButton(showsChevron: true) {
-                    selectFeature(item)
-                } label: {
-                    Label(item.displayName, systemImage: item.icon)
+        // The screens that are not in the bar at the bottom.
+        let hidden = TabItem.featureOrder.filter { !Storage.shared.orderedTabBarItems().prefix(4).contains($0) }
+        if !hidden.isEmpty {
+            Section("Flere skjermer") {
+                ForEach(hidden) { item in
+                    FullRowButton(showsChevron: true) {
+                        selectFeature(item)
+                    } label: {
+                        LoopStyleRow(title: item.displayName) {
+                            item.barIcon.foregroundStyle(item.barTint)
+                        }
+                    }
                 }
             }
         }
@@ -157,11 +185,15 @@ struct MoreMenuView: View {
     /// menu — the Settings routes, the tab features, and the static rows — so it
     /// never needs to be kept in sync by hand.
     private var searchItems: [MenuSearchItem] {
-        var items: [MenuSearchItem] = [
-            MenuSearchItem(title: String(localized: "Settings"), icon: "gearshape", keywords: [], kind: .settings(.settings)),
-        ]
+        var items: [MenuSearchItem] = []
+        let hasDaySets = insight.document?.insight.dayProfiles?.canEditSets == true
+        for group in LoopSettingsItem.groups(remoteSetUp: remote.loopAPNSSetup, hasDaySets: hasDaySets) {
+            for item in group.items {
+                items.append(MenuSearchItem(title: item.title, icon: item.symbol, keywords: item.keywords, kind: .loop(item), subtitle: "Loop → " + item.detail))
+            }
+        }
 
-        let settingsSections = SettingsRoute.menuSections(nightscoutConfigured: !nightscoutURL.value.isEmpty)
+        let settingsSections = SettingsRoute.ownSections(nightscoutConfigured: !nightscoutURL.value.isEmpty)
 
         for (_, routes) in settingsSections {
             for route in routes {
@@ -223,6 +255,8 @@ struct MoreMenuView: View {
     @ViewBuilder
     private func searchRow(for item: MenuSearchItem) -> some View {
         switch item.kind {
+        case let .loop(loopItem):
+            LoopSettingsRow(item: loopItem, sheet: $loopSheet)
         case let .settings(route):
             NavigationRow(title: item.title, subtitle: item.subtitle, icon: item.icon, value: route)
         case let .feature(feature):
@@ -364,6 +398,7 @@ private struct MenuSearchItem: Identifiable {
     var subtitle: String? = nil
 
     enum Kind {
+        case loop(LoopSettingsItem)
         case settings(SettingsRoute)
         case feature(TabItem)
         case viewLog
@@ -375,6 +410,7 @@ private struct MenuSearchItem: Identifiable {
         // Leaf settings share their screen's route, so the title is part of
         // the identity.
         switch kind {
+        case let .loop(item): return "loop.\(item.rawValue)"
         case let .settings(route): return "settings.\(route).\(title)"
         case let .feature(item): return "feature.\(item.rawValue)"
         case .viewLog: return "viewLog"

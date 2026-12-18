@@ -9,8 +9,6 @@ struct LoopAPNSRemoteView: View {
     @StateObject private var viewModel = RemoteSettingsViewModel()
     @ObservedObject private var activeOverrideNote = Observable.shared.override
     @ObservedObject private var overrideEndAt = Observable.shared.overrideEndAt
-    @ObservedObject private var lastLoopTime = Observable.shared.alertLastLoopTime
-    @ObservedObject private var loopStatusText = Observable.shared.loopStatusText
     @ObservedObject private var loopRemoteCommands = Storage.shared.loopRemoteCommands
     @ObservedObject private var inbox = RemoteCommandInbox.shared
 
@@ -46,7 +44,7 @@ struct LoopAPNSRemoteView: View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             List {
                 Section {
-                    loopStatusRow(now: context.date)
+                    LoopResponseRow(now: context.date)
                 }
 
                 Section {
@@ -75,33 +73,6 @@ struct LoopAPNSRemoteView: View {
                             subtitleTint: activeOverrideNote.value != nil ? HomePalette.basal : nil
                         )
                     }
-                }
-
-                Section {
-                    NavigationLink(destination: LoggedMealsView()) {
-                        RemoteHubRow(
-                            systemImage: "pencil",
-                            tint: .gray,
-                            title: String(localized: "Logged Meals", table: "CarbEdit", comment: "Remote control button that opens the logged meals list"),
-                            subtitle: String(localized: "Change or delete carbs", table: "RemoteControl")
-                        )
-                    }
-                    NavigationLink(destination: TherapySettingsView()) {
-                        RemoteHubRow(
-                            systemImage: "list.bullet.clipboard",
-                            tint: .gray,
-                            title: String(localized: "Therapy Settings", table: "RemoteControl"),
-                            subtitle: String(localized: "Basal, carb ratio, sensitivity, target", table: "RemoteControl")
-                        )
-                    }
-                    NavigationLink(destination: LoopSettingsHistoryView()) {
-                        RemoteHubRow(
-                            systemImage: "clock.arrow.circlepath",
-                            tint: .gray,
-                            title: SettingsHistoryText.title,
-                            subtitle: SettingsHistoryText.linkSubtitle
-                        )
-                    }
                     // Walter's Loop has no profile patch, so the row only appears for a Loop that reports it.
                     if loopRemoteCommands.value.contains(LoopProfile.switchCommand) {
                         NavigationLink(destination: LoopProfilesView()) {
@@ -113,6 +84,20 @@ struct LoopAPNSRemoteView: View {
                             )
                         }
                     }
+                }
+
+                Section {
+                    NavigationLink(destination: LoggedMealsView()) {
+                        RemoteHubRow(
+                            systemImage: "pencil",
+                            tint: .gray,
+                            title: String(localized: "Logged Meals", table: "CarbEdit", comment: "Remote control button that opens the logged meals list"),
+                            subtitle: String(localized: "Change or delete carbs", table: "RemoteControl")
+                        )
+                    }
+                } footer: {
+                    // Julia, 18 December 2026: Loop's settings are in one place, not partly here.
+                    Text("Terapiinnstillinger og endringshistorikk ligger under Innstillinger, i delen «Loop».")
                 }
 
                 Section {
@@ -154,26 +139,6 @@ struct LoopAPNSRemoteView: View {
         )
     }
 
-    private func loopStatusRow(now: Date) -> some View {
-        let raw = lastLoopTime.value ?? 0
-        let lastLoop = raw > 0 ? Date(timeIntervalSince1970: raw) : nil
-        let freshness = LoopFreshness(lastLoop: lastLoop, now: now)
-        return HStack(spacing: 12) {
-            LoopRingView(freshness: freshness, isOpenLoop: loopStatusText.value == "⏀", lineWidth: 5)
-                .frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(LoopResponseStatus.title(freshness))
-                    .font(.body.weight(.semibold))
-                Text(LoopResponseStatus.detail(lastLoop: lastLoop, now: now, viaNightscout: inbox.isAvailable))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
-    }
-
     // MARK: Not configured
 
     private var notConfigured: some View {
@@ -213,6 +178,34 @@ struct LoopAPNSRemoteView: View {
             Spacer()
         }
         .padding(.horizontal, 24)
+    }
+}
+
+/// Whether Loop on his phone answers: its ring, and when it last ran.
+struct LoopResponseRow: View {
+    let now: Date
+    @ObservedObject private var lastLoopTime = Observable.shared.alertLastLoopTime
+    @ObservedObject private var loopStatusText = Observable.shared.loopStatusText
+    @ObservedObject private var inbox = RemoteCommandInbox.shared
+
+    var body: some View {
+        let raw = lastLoopTime.value ?? 0
+        let lastLoop = raw > 0 ? Date(timeIntervalSince1970: raw) : nil
+        let freshness = LoopFreshness(lastLoop: lastLoop, now: now)
+        HStack(spacing: 12) {
+            LoopRingView(freshness: freshness, isOpenLoop: loopStatusText.value == "⏀", lineWidth: 5)
+                .frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(LoopResponseStatus.title(freshness))
+                    .font(.body.weight(.semibold))
+                Text(LoopResponseStatus.detail(lastLoop: lastLoop, now: now, viaNightscout: inbox.isAvailable))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 }
 

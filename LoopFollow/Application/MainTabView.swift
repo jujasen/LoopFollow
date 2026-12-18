@@ -19,6 +19,8 @@ struct MainTabView: View {
     @ObservedObject private var aiSuggestions = AIBolusSuggestionStore.shared
 
     @State private var showTelemetryConsent = false
+    /// The bar is taken away while the keyboard is up, or it would ride on top of it.
+    @State private var keyboardShown = false
     @State private var showOnboarding = false
 
     private var orderedItems: [TabItem] {
@@ -40,7 +42,14 @@ struct MainTabView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             tabView
+            // Like the banner, the bar is laid out under the tabs (not as a safe-area inset), so
+            // the UIKit-hosted Home ends where the bar begins.
+            if !keyboardShown {
+                LoopStyleTabBar(items: Array(orderedItems.prefix(4)), selection: $selectedTab.value)
+            }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardShown = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardShown = false }
         .animation(.easeInOut(duration: 0.25), value: activeBanner.value)
         .animation(.easeInOut(duration: 0.25), value: currentAlarm.value)
         .sheet(item: $aiSuggestions.reviewing) { suggestion in
@@ -74,6 +83,8 @@ struct MainTabView: View {
         TabView(selection: $selectedTab.value) {
             ForEach(Array(orderedItems.prefix(4).enumerated()), id: \.element) { index, item in
                 tabContent(for: item)
+                    // The system's bar is hidden: `LoopStyleTabBar` is the one that shows.
+                    .toolbar(.hidden, for: .tabBar)
                     .tabItem {
                         Label(item.displayName, systemImage: item.icon)
                     }
@@ -83,10 +94,11 @@ struct MainTabView: View {
             NavigationStack {
                 MoreMenuView()
             }
+            .toolbar(.hidden, for: .tabBar)
             .tabItem {
-                Label("Menu", systemImage: "line.3.horizontal")
+                Label("Settings", systemImage: "gearshape")
             }
-            .tag(4)
+            .tag(LoopStyleTabBar.settingsIndex)
         }
         .preferredColorScheme(appearanceMode.value.colorScheme)
         .onAppear {

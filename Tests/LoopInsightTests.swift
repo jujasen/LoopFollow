@@ -190,6 +190,6 @@ struct LoopInsightTests {
     func tabItem() {
         #expect(TabItem.allCases.contains(.insight))
         #expect(TabItem.featureOrder.contains(.insight))
-        #expect(TabItem.insight.icon == "sparkles")
+        #expect(TabItem.insight.icon == "safari")
     }
 }
