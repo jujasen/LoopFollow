@@ -43,6 +43,53 @@ enum KompassFollow {
         activateNote: "Sendes til Loop på Walters telefon, som gjør endringen ved neste runde. Det kan ta noen minutter."
     ))
 
+    // MARK: The settings sets
+
+    /// The two sets of settings (kindergarten and home) were edited on the old insight page.
+    /// They are still edited from here: Loop tells in its own document what each set holds.
+    struct More: View {
+        @ObservedObject private var insight = LoopInsightStore.shared
+        @State private var editing: DaySetTarget?
+
+        private var sets: LoopInsightDayProfiles? {
+            guard let sets = insight.document?.insight.dayProfiles, sets.canEditSets else { return nil }
+            return sets
+        }
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 10) {
+                if let sets {
+                    Text("Innstillingssett").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    ForEach(["kindergarten", "home"], id: \.self) { kind in
+                        if let set = sets.set(kind) {
+                            Button {
+                                editing = DaySetTarget(kind: kind, isActive: sets.active == kind, set: set, dayStartHour: sets.dayStartHour ?? 6, dayEndHour: sets.dayEndHour ?? 17)
+                            } label: {
+                                HStack {
+                                    Text(verbatim: LoopInsightDayProfiles.name(kind)).font(.subheadline)
+                                    if sets.active == kind {
+                                        Text("i bruk").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(sets == nil ? 0 : 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground).opacity(sets == nil ? 0 : 1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .sheet(item: $editing) { target in
+                TherapySettingsView(daySet: target)
+            }
+            .task { await insight.refresh() }
+        }
+    }
+
     private nonisolated static func request(_ path: String, _ query: [URLQueryItem]) -> URLRequest? {
         var parameters: [String: String] = [:]
         for item in query {

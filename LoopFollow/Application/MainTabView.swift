@@ -173,7 +173,7 @@ struct MainTabView: View {
             }
         case .insight:
             // Since 18 December 2026: Kompass, the insight made again as one assessment by one AI.
-            KompassScreen(store: KompassFollow.store)
+            KompassScreen(store: KompassFollow.store, more: AnyView(KompassFollow.More()))
         }
     }
 }
