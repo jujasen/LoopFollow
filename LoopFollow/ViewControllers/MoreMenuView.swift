@@ -444,7 +444,7 @@ enum MenuRoute: Hashable {
         case .snoozer: SnoozerView()
         case .treatments: TreatmentsView()
         case .stats: AggregatedStatsContentView(mainViewController: MainViewController.shared)
-        case .insight: LoopInsightView(embedsInNavigationStack: false)
+        case .insight: KompassView(store: KompassFollow.store).navigationTitle(Kompass.name).navigationBarTitleDisplayMode(.inline)
         case .log: LogView()
         }
     }

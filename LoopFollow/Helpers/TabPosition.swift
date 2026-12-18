@@ -75,7 +75,7 @@ enum TabItem: String, CaseIterable, Codable, Identifiable {
         case .snoozer: return String(localized: "Snoozer")
         case .treatments: return String(localized: "Treatments")
         case .stats: return String(localized: "Statistics")
-        case .insight: return String(localized: "Insight", table: "LoopInsight", comment: "Name of the insight tab")
+        case .insight: return Kompass.name
         }
     }
 
@@ -88,7 +88,7 @@ enum TabItem: String, CaseIterable, Codable, Identifiable {
         case .snoozer: return "zzz"
         case .treatments: return "cross.case"
         case .stats: return "chart.bar.xaxis"
-        case .insight: return "sparkles"
+        case .insight: return "safari"
         }
     }
 

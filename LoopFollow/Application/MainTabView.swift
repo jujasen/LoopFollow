@@ -172,7 +172,8 @@ struct MainTabView: View {
                 AggregatedStatsContentView(mainViewController: MainViewController.shared)
             }
         case .insight:
-            LoopInsightView()
+            // Since 18 December 2026: Kompass, the insight made again as one assessment by one AI.
+            KompassScreen(store: KompassFollow.store)
         }
     }
 }
