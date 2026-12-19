@@ -379,4 +379,92 @@ struct KompassTests {
             }
         }
     }
+
+    // MARK: 19 December 2026: Julia's four points
+
+    @Test("Food or insulin entered after an assessment was asked for ends it at once")
+    func actionEndsAssessment() throws {
+        var document = try Self.document(createdAt: Self.t0, readingAt: Self.t0.addingTimeInterval(-60))
+        document.seconds = 100
+        // Entered while the AI worked: it did not see it.
+        #expect(!document.stands(latestReading: Self.t0, latestAction: Self.t0.addingTimeInterval(-40), now: Self.t0.addingTimeInterval(60)))
+        // Entered well before it was asked: it saw it.
+        #expect(document.stands(latestReading: Self.t0, latestAction: Self.t0.addingTimeInterval(-600), now: Self.t0.addingTimeInterval(60)))
+        #expect(document.age(now: Self.t0.addingTimeInterval(2 * 3600 + 600)) == "2 t 10 min")
+    }
+
+    @Test("All pasta is one kind of food, whatever it is called")
+    func kinds() {
+        #expect(KompassJournal.kind(of: "🍝 30 penne pasta i tomatsaus") == "pasta")
+        #expect(KompassJournal.kind(of: "🍝 Pasta med kjøttdeig") == "pasta")
+        #expect(KompassJournal.kind(of: "Spagetti") == "pasta")
+        #expect(KompassJournal.kind(of: "🥪 Skive") == "brød")
+        #expect(KompassJournal.kind(of: "🍯 Teskje honning") == "teskje honning")
+    }
+
+    /// Four pasta dinners that drop him after 1,5 t and lift him after 5 t, and one tonight.
+    private static func pastaHistory() -> KompassHistory {
+        var history = KompassHistory()
+        let names = ["🍝 30 penne pasta i tomatsaus", "🍝 Penne pasta", "🍝 Pasta med kjøttdeig", "Spagetti"]
+        var readings: [KompassReading] = []
+        var events: [KompassEvent] = []
+        for back in 1 ... 4 {
+            let dinner = t0.addingTimeInterval(-Double(back) * 2 * 86400 + 10 * 3600)
+            events.append(KompassEvent(date: dinner, kind: .carbs, carbs: 25, food: names[back - 1], absorptionMinutes: 240))
+            events.append(KompassEvent(date: dinner.addingTimeInterval(120), kind: .bolus, insulin: 0.6))
+            for step in -12 ... 84 {
+                let minutes = Double(step * 5)
+                let mmol: Double = minutes < 0 ? 8 : minutes <= 90 ? 8 - minutes / 90 * 4.5 : minutes <= 300 ? 3.5 + (minutes - 90) / 210 * 10 : 13.5
+                readings.append(KompassReading(date: dinner.addingTimeInterval(minutes * 60), mmol: mmol))
+            }
+        }
+        let tonight = t0.addingTimeInterval(-50 * 60)
+        events.append(KompassEvent(date: tonight, kind: .carbs, carbs: 25, food: "🍝 Penne pasta", absorptionMinutes: 240))
+        events.append(KompassEvent(date: t0.addingTimeInterval(-8 * 60), kind: .carbs, carbs: 6, food: "🍏 Smoothie", absorptionMinutes: 30))
+        for step in 0 ... 24 {
+            readings.append(KompassReading(date: t0.addingTimeInterval(Double(step - 24) * 300), mmol: 7 - Double(step) * 0.15))
+        }
+        history.readings = readings.sorted { $0.date < $1.date }
+        history.events = events.sorted { $0.date < $1.date }
+        return history
+    }
+
+    @Test("Pasta in the last hours brings the earlier pasta dinners, over six hours")
+    func similarMeals() {
+        let journal = KompassJournal(history: Self.pastaHistory(), memory: KompassMemory(), previous: nil, now: Self.t0, calendar: Self.oslo)
+        let similar = journal.similarMeals().joined(separator: "\n")
+        #expect(similar.contains("LIGNENDE MÅLTIDER"))
+        #expect(similar.contains("pasta, spist nå"))
+        #expect(similar.components(separatedBy: "\n- ").count == 5)
+        #expect(similar.contains("laveste første 2,5 t 3,5 etter 90 min"))
+        #expect(similar.contains("høyeste 2,5–6 t 13,5"))
+        let habits = journal.habits().joined(separator: "\n")
+        #expect(habits.contains("- pasta ("))
+        #expect(habits.contains("· 4 ·"))
+    }
+
+    @Test("Fast carbs just given are said plainly, so it does not ask for them again")
+    func fastCarbsGiven() {
+        let text = KompassJournal(history: Self.pastaHistory(), memory: KompassMemory(), previous: nil, now: Self.t0, calendar: Self.oslo).text()
+        #expect(text.contains("RASKE KARBO GITT SISTE 30 MIN: 6 g"))
+        #expect(text.contains("8 min siden) 🍏 Smoothie 6 g, rask"))
+        #expect(KompassBrain.system().contains("Da ber du aldri om å gi raske karbo igjen"))
+        #expect(KompassBrain.system().contains("240 og 300 minutter"))
+    }
+
+    @Test("A passing failure is tried again, and said in plain words")
+    func passingFailures() {
+        #expect(KompassBrain.isPassing(KompassBrain.Failure.busy("Overloaded")))
+        #expect(KompassBrain.isPassing(URLError(.timedOut)))
+        #expect(!KompassBrain.isPassing(KompassBrain.Failure.noKey))
+        #expect(!KompassBrain.isPassing(URLError(.cancelled)))
+        #expect(KompassBrain.plainMessage(URLError(.cancelled)).contains("avbrutt"))
+    }
+
+    @Test("Expectations up to six hours ahead are kept")
+    func sixHoursAhead() throws {
+        let json = Self.answer().replacingOccurrences(of: #"{"minutes": 600, "low": 5, "high": 9}"#, with: #"{"minutes": 300, "low": 9, "high": 15}"#)
+        let document = try KompassBrain.document(fromJSON: json, reading: KompassReading(date: Self.t0, mmol: 9.4), memory: KompassMemory(), model: "test", by: "Loop", now: Self.t0)
+        #expect(document.now.ahead.map(\.minutes) == [30, 120, 300])
+    }
 }
