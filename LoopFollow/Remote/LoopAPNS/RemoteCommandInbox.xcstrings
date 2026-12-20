@@ -22,6 +22,18 @@
         }
       }
     },
+    "%1$@ U was given by pen at %2$@.": {
+      "comment": "Insulin given by pen, logged in Loop (1: units, 2: time)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ E ble gitt med penn kl. %2$@."
+          }
+        }
+      }
+    },
     "%1$@ U was given on the phone with Loop at %2$@.": {
       "localizations": {
         "nb": {
@@ -308,6 +320,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Overstyring %@"
+          }
+        }
+      }
+    },
+    "Pen insulin %@ U": {
+      "comment": "Status card: insulin given by pen, logged in Loop (1: units)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insulin fra penn %@ E"
           }
         }
       }

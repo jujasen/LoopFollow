@@ -263,6 +263,35 @@ class LoopAPNSService {
         )
     }
 
+    /// Logs insulin given by pen in Loop (`PenDose`). Loop only writes it down, so it counts as
+    /// active insulin; nothing is given. Needs the one-time code, as a bolus does.
+    func sendPenDose(units: Double, givenAt: Date, otp: String, completion: @escaping (Bool, String?) -> Void) {
+        guard validateSetup() else {
+            let errorMessage = String(localized: "Loop APNS Configuration not valid")
+            LogManager.shared.log(category: .apns, message: errorMessage)
+            completion(false, errorMessage)
+            return
+        }
+        let now = Date()
+        var finalPayload = PenDose.payload(units: units, givenAt: givenAt, otp: otp, now: now, format: formatDateForAPNS)
+        if let returnInfo = createReturnNotificationInfo(),
+           let encryptedReturnInfo = encryptReturnNotificationInfo(returnInfo: returnInfo, otpCode: otp)
+        {
+            finalPayload["encrypted_return_notification"] = encryptedReturnInfo
+        }
+        LogManager.shared.log(category: .apns, message: "Sending pen dose: \(String(format: "%.2f", units))U")
+        let creds = effectiveCredentials()
+        sendAPNSNotification(
+            deviceToken: Storage.shared.deviceToken.value,
+            bundleIdentifier: Storage.shared.bundleId.value,
+            keyId: creds.keyId,
+            apnsKey: creds.apnsKey,
+            teamId: creds.teamId,
+            payload: finalPayload,
+            completion: completion
+        )
+    }
+
     /// Sends changed Loop therapy settings (schedules, limits, presets, dosing) via APNS push notification.
     /// - Parameters:
     ///   - therapySettings: The `therapy-settings` block from `TherapySchedule.payload`
@@ -448,6 +477,10 @@ class LoopAPNSService {
     static func summary(of payload: [String: Any]) -> (text: String, units: Double?) {
         if let units = payload["bolus-entry"] as? Double {
             return (RemoteCommandText.summary(bolusUnits: units), units)
+        }
+        if let units = payload[PenDose.unitsKey] as? Double {
+            // Not a bolus: nothing goes through the pump, so `units` stays nil.
+            return (String(format: String(localized: "Pen insulin %@ U", table: "RemoteCommandInbox", comment: "Status card: insulin given by pen, logged in Loop (1: units)"), Localizer.formatToLocalizedString(units, maxFractionDigits: 2, minFractionDigits: 0)), nil)
         }
         if let grams = payload["carbs-entry"] as? Double {
             return (String(format: String(localized: "Carbs %@ g", table: "RemoteCommandInbox", comment: "1: grams"), Localizer.formatToLocalizedString(grams, maxFractionDigits: 1, minFractionDigits: 0)), nil)

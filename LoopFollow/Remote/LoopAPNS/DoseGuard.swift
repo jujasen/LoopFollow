@@ -11,17 +11,25 @@ struct LoggedDose: Codable, Equatable {
         /// A remote command: from here, or from someone else's LoopFollow.
         case remote
         case eveningWatch
+        /// Insulin given by pen or syringe, logged in Loop or from LoopFollow. Not through the pump.
+        case pen
     }
 
-    /// When Loop was asked for it, just before it went to the pump.
+    /// When Loop was asked for it, just before it went to the pump. For a pen dose: when it was logged.
     let date: Date
     let units: Double
     let source: Source
+    /// For a pen dose: when it was given, which can be before it was logged.
+    var givenAt: Date?
 
-    init(date: Date, units: Double, source: Source) {
+    /// When the insulin went in, for what people read.
+    var shownDate: Date { givenAt ?? date }
+
+    init(date: Date, units: Double, source: Source, givenAt: Date? = nil) {
         self.date = date
         self.units = units
         self.source = source
+        self.givenAt = givenAt
     }
 
     /// One entry of `doses` in Loop's "Manual Dose Log", or of a stopped command's `statusDetails`.
@@ -34,6 +42,7 @@ struct LoggedDose: Codable, Equatable {
         self.units = units
         // A source this version does not know is still a dose from somewhere else.
         source = (document["source"] as? String).flatMap(Source.init(rawValue:)) ?? .phone
+        givenAt = (document["givenAt"] as? String).flatMap(NightscoutUtils.parseDate)
     }
 }
 
@@ -196,6 +205,8 @@ enum DoseGuardText {
             return String(format: String(localized: "The high watch gave %1$@ U at %2$@.", table: "RemoteCommandInbox", comment: "A dose Loop's high watch gave (1: units, 2: time)"), units(dose.units), time(dose.date))
         case .remote:
             return String(format: String(localized: "%1$@ U was given as a remote bolus from another phone at %2$@.", table: "RemoteCommandInbox", comment: "A remote bolus that was not sent from this phone (1: units, 2: time)"), units(dose.units), time(dose.date))
+        case .pen:
+            return String(format: String(localized: "%1$@ U was given by pen at %2$@.", table: "RemoteCommandInbox", comment: "Insulin given by pen, logged in Loop (1: units, 2: time)"), units(dose.units), time(dose.shownDate))
         }
     }
 

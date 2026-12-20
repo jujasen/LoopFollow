@@ -33,6 +33,8 @@ struct LoopAPNSBolusView: View {
     /// Called once the bolus has been sent.
     private let onSent: (() -> Void)?
     @State private var didPrefill = false
+    /// Insulin given by pen, logged in Loop (`PenDoseView`).
+    @State private var showingPenDose = false
 
     init(prefilledUnits: Double? = nil, onSent: (() -> Void)? = nil) {
         self.prefilledUnits = prefilledUnits
@@ -137,7 +139,12 @@ struct LoopAPNSBolusView: View {
                 if isTOTPBlocked && showTOTPWarning {
                     TOTPBlockedSection()
                 }
+
+                Section {
+                    PenDoseRow { showingPenDose = true }
+                }
             }
+            .sheet(isPresented: $showingPenDose) { PenDoseView() }
             .safeAreaInset(edge: .bottom) {
                 Button(action: sendInsulin) {
                     if isLoading {

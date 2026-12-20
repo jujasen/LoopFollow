@@ -252,12 +252,35 @@
         }
       }
     },
+    "Confirm your identity to log %@ U from pen in Loop.": {
+      "comment": "Face ID reason (1: units)",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekreft for å logge %@ E fra penn i Loop."
+          }
+        }
+      }
+    },
     "Continue": {
       "localizations": {
         "nb": {
           "stringUnit": {
             "state": "translated",
             "value": "Fortsett"
+          }
+        }
+      }
+    },
+    "Could not send it to Loop. Log the pen insulin on the phone with Loop instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fikk ikke sendt det til Loop. Logg penninsulinet på telefonen med Loop i stedet."
           }
         }
       }
@@ -298,6 +321,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Matvare"
+          }
+        }
+      }
+    },
+    "Gave insulin with a pen?": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitt insulin med penn?"
+          }
+        }
+      }
+    },
+    "Given at": {
+      "comment": "Pen insulin: when it was given",
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitt kl."
           }
         }
       }
@@ -352,6 +398,17 @@
         }
       }
     },
+    "Insulin from pen": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insulin fra penn"
+          }
+        }
+      }
+    },
     "Last bolus": {
       "localizations": {
         "nb": {
@@ -368,6 +425,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Begrenset til maks bolus."
+          }
+        }
+      }
+    },
+    "Log in Loop": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logg i Loop"
+          }
+        }
+      }
+    },
+    "Log it in Loop, so Loop counts it and does not give it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logg det i Loop, så Loop regner det med og ikke gir det igjen."
           }
         }
       }
@@ -402,6 +481,17 @@
         }
       }
     },
+    "Loop only writes it down and counts it as active insulin. Nothing is given through the pod.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop skriver det bare ned og regner det som aktivt insulin. Ingenting gis gjennom podden."
+          }
+        }
+      }
+    },
     "Loop received the command": {
       "localizations": {
         "nb": {
@@ -428,6 +518,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loop lagrer karboen og gir aldri mer enn %@. Har det kommet insulin siden, gir Loop mindre. Du får beskjed når bolusen er gitt."
+          }
+        }
+      }
+    },
+    "Loop writes the pen insulin down within 5 minutes and counts it as active insulin. The card on the main screen shows when it is done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop skriver ned penninsulinet innen 5 minutter og regner det som aktivt insulin. Kortet på hovedskjermen viser når det er gjort."
           }
         }
       }

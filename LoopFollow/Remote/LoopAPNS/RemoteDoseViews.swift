@@ -236,7 +236,7 @@ struct DosesFromElsewhereSection: View {
                         Text(DoseGuardText.sentence(dose))
                             .font(.callout.weight(.semibold))
                             .foregroundColor(.red)
-                        Text(DoseGuardText.minutesAgo(dose.date, now: Date()))
+                        Text(DoseGuardText.minutesAgo(dose.shownDate, now: Date()))
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
